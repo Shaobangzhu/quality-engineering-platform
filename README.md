@@ -146,4 +146,6 @@ QEP uses local, disposable Git checkouts and a sanitized child environment. The 
 
 **INFRA-04.5 — Allure report hosting — PASS / CLOSED.** Ubuntu verified loopback-only hosting and database continuity during the controlled Nginx restart. The Mac operator saw 529/529 passed through the Remote-SSH forward and confirmed the downloaded HTML matched the approved digest. [Final acceptance](docs/acceptance-04.5.md)
 
-Future work includes cross-repository consumer testing and INFRA-04.8 branch protection.
+**INFRA-04.6 — Cross-repository consumer testing — Full Acceptance PASS.** The verified Step C evaluation confirmed that the DGI baseline and retained CLU candidate both passed frontend typecheck, the quality build and the same 257 audited tests at the reviewed revisions. [Full Acceptance](docs/acceptance-04.6.md)
+
+Future work includes INFRA-04.8 branch protection.
