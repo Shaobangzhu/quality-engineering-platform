@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
-import { auditedCluSha } from '../dist/suite-catalog.js';
+import { auditedCluSha, reviewedStandardDgiSha } from '../dist/suite-catalog.js';
 import { runProcess } from '../dist/run-process.js';
 import { clu, dgi, fixture, snapshot } from './git-fixture.js';
 
@@ -30,7 +30,9 @@ const lockfile = { name: clu.name, lockfileVersion: 3, packages: { '': { name: c
 function setup(t, manifest = { ...clu, scripts: { test: script } }, files = {}) {
   const f = fixture(t, manifest, 'run');
   for (const [name, contents] of Object.entries({ 'case.test.cjs': safeTest, ...files })) {
-    writeFileSync(join(f.source, name), contents);
+    const path = join(f.source, name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, contents);
   }
   f.git('add', '-A');
   f.git('-c', 'user.name=QE Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'Synthetic unit');
@@ -84,21 +86,50 @@ test('run plans without execution, rejects invalid inputs and concurrent lock ow
   assert.deepEqual(snapshot(f.source), before);
 });
 
-test('all catalog entries run sequentially in disposable checkouts with minimal v0 evidence', t => {
-  for (const suite of ['clu-unit', 'dgi-frontend-unit', 'dgi-backend-unit']) {
-    const f = setup(t, suite === 'clu-unit' ? undefined :
-      { ...dgi, scripts: { 'test:backend:unit': script, 'test:frontend': script } },
-    { 'package-lock.json': JSON.stringify(lockfile) });
-    f.args[1] = suite;
-    const before = snapshot(f.source);
-    const result = f.execute(...(suite === 'clu-unit' ? ['--install-deps'] : []));
-    const data = summary(f, result, 0, 'PASS', null);
-    assert.equal(data.suiteId, suite);
-    assert.equal(data.sourceRepository, suite === 'clu-unit' ? clu.name : dgi.name);
-    assert.equal(data.phase, 'test');
-    assert.equal(data.exitCode, 0);
-    assert.ok(existsSync(join(f.runs, data.runId, 'workspace', 'test-ran')));
-    assert.deepEqual(snapshot(f.source), before);
+test('the CLU unit suite runs in a disposable checkout with minimal v0 evidence', t => {
+  const f = setup(t, undefined, { 'package-lock.json': JSON.stringify(lockfile) });
+  const before = snapshot(f.source);
+  const data = summary(f, f.execute('--install-deps'), 0, 'PASS', null);
+  assert.equal(data.suiteId, 'clu-unit');
+  assert.equal(data.sourceRepository, clu.name);
+  assert.equal(data.phase, 'test');
+  assert.equal(data.exitCode, 0);
+  assert.ok(existsSync(join(f.runs, data.runId, 'workspace', 'test-ran')));
+  assert.deepEqual(snapshot(f.source), before);
+});
+
+test('both DGI suites require the reviewed SHA and workspace chain before npm', t => {
+  const direct = setup(t, { ...dgi, scripts: { 'test:backend:unit': script, 'test:frontend': script } });
+  const workspace = setup(t, { ...dgi, workspaces: ['backend', 'frontend'],
+    scripts: { 'test:backend:unit': 'npm run test:unit -w backend', 'test:frontend': 'npm test -w frontend' } }, {
+    'backend/package.json': JSON.stringify({ name: 'backend', scripts: {
+      'test:unit': 'npm run build && node test/run.mjs unit',
+      build: `node --input-type=module -e "import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });" && tsc`,
+    } }),
+    'frontend/package.json': JSON.stringify({ name: 'frontend', scripts: {
+      test: 'node ../scripts/allure/run.mjs frontend unit run',
+    } }),
+  });
+  for (const suite of ['dgi-frontend-unit', 'dgi-backend-unit']) {
+    for (const f of [direct, workspace]) {
+      f.args[1] = suite;
+      const data = summary(f, f.execute(), 2, 'BLOCKED', 'unsupported-profile');
+      assert.equal(data.phase, 'checkout');
+    }
+  }
+  // Pin the synthetic SHA only in each temporary CLI copy.
+  for (const f of [direct, workspace]) {
+    const catalog = join(f.cwd, 'dist/suite-catalog.js');
+    const selector = `reviewedStandardDgiSha = '${reviewedStandardDgiSha}'`;
+    const contents = readFileSync(catalog, 'utf8');
+    assert.ok(contents.includes(selector));
+    writeFileSync(catalog, contents.replace(selector, `reviewedStandardDgiSha = '${f.sha}'`));
+  }
+  for (const suite of ['dgi-frontend-unit', 'dgi-backend-unit']) {
+    direct.args[1] = workspace.args[1] = suite;
+    summary(direct, direct.execute(), 2, 'BLOCKED', 'unsupported-profile');
+    const data = summary(workspace, workspace.execute(), 2, 'BLOCKED', 'dependencies-required');
+    assert.equal(data.phase, 'install');
   }
 });
 

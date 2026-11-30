@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { isRecord, readManifest } from './metadata.js';
 import { checkProject } from './plan.js';
 import { checkSourceGit, git, type CheckoutChanges } from './source-git.js';
-import { auditedDgiSha, reviewedConsumerDgiSha, type SuiteDefinition } from './suite-catalog.js';
+import { reviewedConsumerDgiSha, reviewedStandardDgiSha, type SuiteDefinition } from './suite-catalog.js';
 import type { Workspace } from './workspace.js';
 import { Blocked } from './run-process.js';
 import type { EvidenceFormat } from './test-evidence.js';
@@ -73,7 +73,7 @@ export function reviewedScript(manifest: Record<string, unknown>, name: string) 
 export function inspectDgiChain(workspace: string, sha: string, suite: SuiteDefinition, manifest: Record<string, unknown>,
   profile: 'standard' | 'consumer' = 'standard') {
   const declared = manifest.workspaces;
-  const reviewedSha = profile === 'consumer' ? reviewedConsumerDgiSha : auditedDgiSha;
+  const reviewedSha = profile === 'consumer' ? reviewedConsumerDgiSha : reviewedStandardDgiSha;
   if (sha !== reviewedSha || suite.id === 'clu-unit' || (profile === 'consumer' && suite.id !== 'dgi-frontend-unit') ||
       !Array.isArray(declared) ||
       declared.length !== dgiWorkspaces.length || !dgiWorkspaces.every(name => declared.includes(name))) {
@@ -104,11 +104,11 @@ export function inspectDgiChain(workspace: string, sha: string, suite: SuiteDefi
 // a shell even when spawn has shell:false, so limit the script grammar as well.
 export function inspectSuite(run: Workspace, suite: SuiteDefinition): SuiteProfile {
   const manifest = readManifest(join(run.workspace, 'package.json'), 'workspace package.json');
-  const script = suite.command.args[1] ?? 'test';
-  const command = reviewedScript(manifest, script).trim();
-  if (manifest.workspaces !== undefined) {
+  if (suite.id !== 'clu-unit' || manifest.workspaces !== undefined) {
     return { manifest, needsDeps: true, ...inspectDgiChain(run.workspace, run.source.sha, suite, manifest) };
   }
+  const script = suite.command.args[1] ?? 'test';
+  const command = reviewedScript(manifest, script).trim();
   const match = /^(node --test(?: --test-reporter=tap)?|node(?= [\w./-]+\.(?:[cm]?js)$)|vitest run|jest(?: --runInBand)?)(?: ([\w./ -]+))?$/.exec(command);
   // Operands may select local files. Options, traversal, shell expansions,
   // secondary commands and browser/DB/Docker profile switches are unsupported.

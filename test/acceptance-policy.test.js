@@ -6,7 +6,8 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { checkInstall, verifyDependencies } from '../dist/install-policy.js';
 import { inspectDgiChain } from '../dist/run-policy.js';
-import { auditedDgiSha, findSuite, reviewedConsumerDgiSha } from '../dist/suite-catalog.js';
+import { findSuite, historicalInfra046DgiSha, historicalStandardDgiSha, reviewedConsumerDgiSha,
+  reviewedStandardDgiSha } from '../dist/suite-catalog.js';
 import { TestEvidence } from '../dist/test-evidence.js';
 import { approvedNpmrc } from '../dist/workspace-tree.js';
 
@@ -58,7 +59,7 @@ test('the reviewed DGI frontend profile recognizes its audited Allure footer', t
   const root = fixture(t);
   json(root, 'backend/package.json', backend);
   json(root, 'frontend/package.json', frontend);
-  const profile = inspectDgiChain(root, auditedDgiSha, findSuite('dgi-frontend-unit'), dgi);
+  const profile = inspectDgiChain(root, reviewedStandardDgiSha, findSuite('dgi-frontend-unit'), dgi);
   const evidence = new TestEvidence(profile.format);
   evidence.add(allureFooter + '\n');
   assert.equal(evidence.result(), 'passed');
@@ -70,22 +71,26 @@ test('only the approved DGI SHA and exact workspace command chains are eligible'
   json(root, 'frontend/package.json', frontend);
   const backendSuite = findSuite('dgi-backend-unit');
   const frontendSuite = findSuite('dgi-frontend-unit');
-  assert.equal(inspectDgiChain(root, auditedDgiSha, backendSuite, dgi).format, 'node-spec');
-  assert.equal(inspectDgiChain(root, auditedDgiSha, frontendSuite, dgi).toolWorkspace, 'frontend');
-  assert.throws(() => inspectDgiChain(root, '0'.repeat(40), backendSuite, dgi), /unsupported-profile/);
-  assert.throws(() => inspectDgiChain(root, '0'.repeat(40), frontendSuite, dgi), /unsupported-profile/);
-  assert.throws(() => inspectDgiChain(root, auditedDgiSha, findSuite('clu-unit'), dgi), /unsupported-profile/);
+  assert.equal(reviewedStandardDgiSha, 'be48b7f51898f9108b608d03f13077d73a5ea0eb');
+  assert.equal(inspectDgiChain(root, reviewedStandardDgiSha, backendSuite, dgi).format, 'node-spec');
+  assert.equal(inspectDgiChain(root, reviewedStandardDgiSha, frontendSuite, dgi).toolWorkspace, 'frontend');
+  for (const sha of [historicalStandardDgiSha, historicalInfra046DgiSha, '0'.repeat(40)]) {
+    assert.throws(() => inspectDgiChain(root, sha, backendSuite, dgi), /unsupported-profile/);
+    assert.throws(() => inspectDgiChain(root, sha, frontendSuite, dgi), /unsupported-profile/);
+  }
+  assert.throws(() => inspectDgiChain(root, reviewedStandardDgiSha, findSuite('clu-unit'), dgi), /unsupported-profile/);
   for (const command of ['npm run test:unit -w frontend', 'npm run test:integration -w backend',
     'npm run test:unit -w backend && node extra.js', 'npm run test:unit -w backend $(node extra.js)']) {
     const altered = { ...dgi, scripts: { ...dgi.scripts, 'test:backend:unit': command } };
-    assert.throws(() => inspectDgiChain(root, auditedDgiSha, backendSuite, altered), /unsupported-profile/);
+    assert.throws(() => inspectDgiChain(root, reviewedStandardDgiSha, backendSuite, altered), /unsupported-profile/);
   }
   json(root, 'backend/package.json', { ...backend, scripts: { ...backend.scripts, build: build + '; npm run extra' } });
-  assert.throws(() => inspectDgiChain(root, auditedDgiSha, backendSuite, dgi), /unsupported-profile/);
+  assert.throws(() => inspectDgiChain(root, reviewedStandardDgiSha, backendSuite, dgi), /unsupported-profile/);
   json(root, 'backend/package.json', { ...backend, scripts: { ...backend.scripts, prebuild: 'node extra.js' } });
-  assert.throws(() => inspectDgiChain(root, auditedDgiSha, backendSuite, dgi), /lifecycle-review/);
+  assert.throws(() => inspectDgiChain(root, reviewedStandardDgiSha, backendSuite, dgi), /lifecycle-review/);
   json(root, 'frontend/package.json', { ...frontend, scripts: { test: 'node ../scripts/allure/run.mjs e2e chromium test' } });
-  assert.throws(() => inspectDgiChain(root, auditedDgiSha, frontendSuite, dgi), /unsupported-profile/);
+  assert.throws(() => inspectDgiChain(root, reviewedStandardDgiSha, frontendSuite, dgi), /unsupported-profile/);
+  assert.throws(() => inspectDgiChain(root, reviewedConsumerDgiSha, frontendSuite, dgi, 'consumer'), /unsupported-profile/);
 });
 
 test('consumer command review accepts only the new reviewed DGI frontend profile', t => {
@@ -93,10 +98,11 @@ test('consumer command review accepts only the new reviewed DGI frontend profile
   json(root, 'backend/package.json', backend);
   json(root, 'frontend/package.json', frontend);
   const suite = findSuite('dgi-frontend-unit');
-  assert.equal(reviewedConsumerDgiSha, '29deef59cd840e9bfc0fe98cf51dc72a5aa0b337');
+  assert.equal(reviewedConsumerDgiSha, 'be48b7f51898f9108b608d03f13077d73a5ea0eb');
   assert.equal(inspectDgiChain(root, reviewedConsumerDgiSha, suite, dgi, 'consumer').format, 'dgi-frontend-allure');
-  assert.throws(() => inspectDgiChain(root, reviewedConsumerDgiSha, suite, dgi), /unsupported-profile/);
-  assert.throws(() => inspectDgiChain(root, auditedDgiSha, suite, dgi, 'consumer'), /unsupported-profile/);
+  for (const sha of [historicalStandardDgiSha, historicalInfra046DgiSha, '0'.repeat(40)]) {
+    assert.throws(() => inspectDgiChain(root, sha, suite, dgi, 'consumer'), /unsupported-profile/);
+  }
   assert.throws(() => inspectDgiChain(root, reviewedConsumerDgiSha, findSuite('dgi-backend-unit'), dgi, 'consumer'),
     /unsupported-profile/);
 });

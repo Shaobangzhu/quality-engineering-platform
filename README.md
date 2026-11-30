@@ -67,6 +67,8 @@ node dist/cli.js help
 
 Supply a reviewed checkout path and full SHA. Planning leaves the source and run storage untouched.
 
+The standard DGI backend and frontend unit suites both authorize `be48b7f51898f9108b608d03f13077d73a5ea0eb`, the reviewed merge of DGI PR #25. Standard unit evidence from the prior DGI revision remains verifiable. Real-source acceptance for the new pin is pending in INFRA-04.7.3C. [DGI PR #25](https://github.com/Shaobangzhu/delivery-geo-intelligence/pull/25) · [Runbook](docs/runbook.md)
+
 ```sh
 node dist/cli.js plan --suite clu-unit --source "$SOURCE_PATH" --sha "$SOURCE_SHA" --json
 ```
@@ -106,6 +108,8 @@ Add `--install-deps` with separate approval to run `npm ci --ignore-scripts --in
 ### Sequential consumer gate
 
 Use `qe consumer plan` with both source paths and full SHAs to preview the CLU build and the DGI baseline and candidate checks. Use `qe consumer run --execute --install-deps` with the same selectors to evaluate and retain the comparison. [Consumer CLI contract and evidence](docs/infra-04.6.3-consumer-gate.md)
+
+The consumer frontend phases use the same current DGI commit, `be48b7f51898f9108b608d03f13077d73a5ea0eb`. The approved CLU commit for INFRA-04.7.3C is `8bda12f627e6234ed122fef29b48bd5ee2e2706d`. Sealed evaluations at previously reviewed DGI commits remain independently verifiable. The owner executes and verifies the new comparison in INFRA-04.7.3C. [Consumer gate runbook](docs/consumer-gate-runbook.md)
 
 ## Local Allure 3 reporting
 

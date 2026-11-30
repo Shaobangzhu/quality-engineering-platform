@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { exportAllureResults } from '../dist/allure-export.js';
 import { allureReportFiles, generateAllureInStage, localizeAllureHtml } from '../dist/allure-generator.js';
 import { sha256 } from '../dist/result-contract-v1.js';
-import { auditedCluSha, auditedDgiSha } from '../dist/suite-catalog.js';
+import { auditedCluSha, historicalStandardDgiSha } from '../dist/suite-catalog.js';
 import { hostingSmoke } from '../scripts/hosting-smoke.js';
 import { syntheticHosting } from './fixtures/hosting-http.js';
 
@@ -52,7 +52,7 @@ async function installation(t, realGenerator = false) {
     const clu = suite === 'clu-unit';
     const summary = {
       runId: id, suiteId: suite, sourceRepository: clu ? '@shaobangzhu/clu-ui' : 'delivery-geo-intelligence',
-      commitSha: clu ? auditedCluSha : auditedDgiSha, runtimeVersion: process.version,
+      commitSha: clu ? auditedCluSha : historicalStandardDgiSha, runtimeVersion: process.version,
       startedAt: summaryStart, endedAt: '2026-01-01T00:00:01.000Z', durationMs: 1000, phase: 'test',
       ...outcome, ...patch,
     };
@@ -82,7 +82,7 @@ async function installation(t, realGenerator = false) {
         labels: [{ name: 'suite', value: privateMarker }, { name: 'execution', value: 'unit' }, { name: 'layer', value: layer }],
       });
       writeJson(join(folder, 'dgi-manifest.json'), {
-        schemaVersion: 1, layer, execution: 'unit', dataset: 'synthetic-only-v1', commit: auditedDgiSha,
+        schemaVersion: 1, layer, execution: 'unit', dataset: 'synthetic-only-v1', commit: historicalStandardDgiSha,
         branch: 'unknown', ciRun: 'local', runtime: summary.runtimeVersion, environment: 'local', testExitCode: summary.exitCode,
         counts: { passed: 1 }, auditedAttachments: 0, omittedAttachments: 0, files: { [name]: sha256(readFileSync(evidence)) },
       });

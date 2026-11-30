@@ -24,21 +24,21 @@ Use a local, ordinary SHA-1 Git checkout with an absolute canonical path and a c
 
 Set `SUITE` to a catalog ID, `SOURCE_PATH` to the approved checkout's absolute path and `SOURCE_SHA` to its full 40-character SHA.
 
-The November 24, 2026 acceptance covered these three reviewed profiles at the pinned revisions below. The accepted QEP implementation baseline, `e769d14dc3374c6c6eabd951a480a593bca3856c`, still applies after any future documentation-only merge. See the [final acceptance evidence](acceptance-04.2.md#final-level-a-and-level-b-acceptance--2026-11-24).
+Use these revisions for new reviewed runs. Each standard DGI unit suite authorizes only the DGI revision in the table, the merge of DGI PR #25. Owner-run acceptance at that revision is pending in INFRA-04.7.3C. The prior acceptance still documents its original revisions and its results remain verifiable. [DGI PR #25](https://github.com/Shaobangzhu/delivery-geo-intelligence/pull/25) · [Prior acceptance](acceptance-04.2.md#final-level-a-and-level-b-acceptance--2026-11-24)
 
 | Suite ID | Catalog command | Source and revision | Evidence format |
 | --- | --- | --- | --- |
-| `dgi-backend-unit` | `npm run test:backend:unit` | `delivery-geo-intelligence` (`main`), `2ef00a81e55e7d150770bfc81abffd96dffdc0b3` | `node-spec` |
-| `dgi-frontend-unit` | `npm run test:frontend` | `delivery-geo-intelligence` (`main`), `2ef00a81e55e7d150770bfc81abffd96dffdc0b3` | `dgi-frontend-allure` |
-| `clu-unit` | `npm test` | `react-clu-component-lib` (`master`, `@shaobangzhu/clu-ui`), `84c2b3435b63e6290e6bc60578d6a6dc6665e465` | `standard` |
+| `dgi-backend-unit` | `npm run test:backend:unit` | `delivery-geo-intelligence`, `be48b7f51898f9108b608d03f13077d73a5ea0eb` | `node-spec` |
+| `dgi-frontend-unit` | `npm run test:frontend` | `delivery-geo-intelligence`, `be48b7f51898f9108b608d03f13077d73a5ea0eb` | `dgi-frontend-allure` |
+| `clu-unit` | `npm test` | `react-clu-component-lib` (`@shaobangzhu/clu-ui`), `8bda12f627e6234ed122fef29b48bd5ee2e2706d` | `standard` |
 
-For new CLU runs, use the 04.3.3 merge SHA in the collection instructions below. Use the following templates for future authorized runs. Run one suite at a time. The approved profiles require neither Docker nor a database.
+Use the following templates for future authorized runs. Run one suite at a time. The approved profiles require neither Docker nor a database.
 
 ```sh
 node dist/cli.js plan --suite "$SUITE" --source "$SOURCE_PATH" --sha "$SOURCE_SHA" --json
 ```
 
-`plan` and `run` without `--execute` are read-only. They show the fixed command and intended paths without provisioning a workspace, installing dependencies, or running source tests.
+`plan` and `run` without `--execute` are read-only. They show the fixed catalog command and intended paths. Standard DGI execution applies the commit pin and exact workspace command-chain checks before invoking npm.
 
 ```sh
 node dist/cli.js workspace --suite "$SUITE" --source "$SOURCE_PATH" --sha "$SOURCE_SHA" --json
@@ -88,6 +88,8 @@ node dist/cli.js adapt-dgi --run-id "$QEP_RUN_ID"
 Exit 0 means verification succeeded. Read `executionStatus` and `childExitCode` in the returned JSON for the suite outcome. Exit 2 means the adapter could not verify the evidence. It emits a diagnostic on stderr and leaves stdout empty. The command reads the selected workspace and writes the contract to stdout. Repeating it preserves the run artifacts. [DGI adapter implementation report](infra-04.3.2-dgi-allure-adapter.md)
 
 ## Collect and verify unit results
+
+The audited adapter accepts standard DGI unit evidence at the current revision and at the historical standard revision `2ef00a81e55e7d150770bfc81abffd96dffdc0b3`. The historical entry applies to evidence verification only.
 
 CLU reporting requires the reviewed INFRA-04.3.3 merge, `8bda12f627e6234ed122fef29b48bd5ee2e2706d` (CLU PR #17). For a fresh acceptance run, use a clean CLU checkout at this exact revision.
 
