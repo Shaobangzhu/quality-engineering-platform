@@ -165,6 +165,8 @@ function setup(t, options = {}) {
       }
       const footer = mode === 'conflicting-count' ? { passed: 2 } : mode === 'missing' ? { passed: 1 } : counts;
       console.log('Allure audited frontend/unit: ' + JSON.stringify(footer));
+      mkdirSync('../node_modules/.vitest-cache', { recursive: true });
+      writeFileSync('../node_modules/.vitest-cache/metadata.json', JSON.stringify({ testExitCode: exit }));
       process.exitCode = exit;
     }
   `);
@@ -308,6 +310,9 @@ test('uses approved commands in order, verifies both dependency resolutions and 
   assert.equal(record.phases.candidate.observedPasses, 1);
   assert.equal(first.sources.clu.sha, rig.cluSha);
   assert.equal(first.sources.dgi.sha, rig.dgiSha);
+  for (const phase of [record.phases.baseline, record.phases.candidate]) {
+    assert.equal(phase.steps.find(step => step.name === 'dependency-integrity-after')?.status, 'PASS');
+  }
   const { baseline, candidate } = first.stages;
   assert.deepEqual(baseline.tests, candidate.tests);
   assert.equal(baseline.tests.counts.passed, 1);
