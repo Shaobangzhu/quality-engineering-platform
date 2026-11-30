@@ -96,6 +96,7 @@ clu_source="$evidence/clu-source"
 GIT_ALLOW_PROTOCOL=file source_git clone --template= --no-local --no-hardlinks --no-tags --no-checkout \
   --revision "$clu_sha" -- "$clu_original" "$clu_source"
 source_git -C "$clu_source" config --local remote.origin.url "$clu_origin"
+source_git -C "$clu_source" config --local --unset-all remote.origin.tagOpt '^--no-tags$'
 source_git -C "$clu_source" checkout --detach "$clu_sha" --
 source_snapshot "$clu_source" "$clu_sha" > "$evidence/clu-source.before"
 

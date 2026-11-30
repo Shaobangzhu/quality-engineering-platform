@@ -120,7 +120,7 @@ function clearViteCaches(workspace: string, roots: readonly string[]) {
     const stat = lstatSync(modules, { throwIfNoEntry: false });
     if (!stat) continue;
     if (!stat.isDirectory()) throw new Blocked('integrity');
-    for (const name of ['.vite', '.vite-temp']) {
+    for (const name of ['.vite', '.vite-temp', '.vitest-cache']) {
       const cache = join(modules, name);
       const directory = lstatSync(cache, { throwIfNoEntry: false });
       if (!directory) continue;
