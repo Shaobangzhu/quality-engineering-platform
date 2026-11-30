@@ -9,7 +9,8 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createCaseId, createManifestV1, verifyManifestV1 } from '../dist/result-contract-v1.js';
-import { auditedDgiSha, reviewedConsumerDgiSha } from '../dist/suite-catalog.js';
+import { historicalInfra046DgiSha, historicalStandardDgiSha, reviewedConsumerDgiSha,
+  reviewedStandardDgiSha } from '../dist/suite-catalog.js';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const writeJson = (path, value) => writeFileSync(path, JSON.stringify(value));
@@ -45,10 +46,10 @@ function fixture(layer = 'backend', statuses = ['passed']) {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const failed = statuses.some(status => ['failed', 'broken', 'unknown'].includes(status));
   const summary = { runId: id, suiteId: 'dgi-' + layer + '-unit', sourceRepository: 'delivery-geo-intelligence',
-    commitSha: auditedDgiSha, runtimeVersion: 'v22.23.4',
+    commitSha: historicalStandardDgiSha, runtimeVersion: 'v22.23.4',
     startedAt: new Date(start).toISOString(), endedAt: new Date(start + 1000).toISOString(), durationMs: 1000,
     phase: 'test', status: failed ? 'FAIL' : 'PASS', exitCode: failed ? 1 : 0, failureCategory: failed ? 'exit-nonzero' : null };
-  const manifest = { schemaVersion: 1, layer, execution: 'unit', dataset: 'synthetic-only-v1', commit: auditedDgiSha,
+  const manifest = { schemaVersion: 1, layer, execution: 'unit', dataset: 'synthetic-only-v1', commit: historicalStandardDgiSha,
     branch: 'unknown', ciRun: 'local', runtime: summary.runtimeVersion, environment: 'local', testExitCode: summary.exitCode,
     counts: {}, auditedAttachments: 0, omittedAttachments: 1, files: {} };
   const records = statuses.map((status, index) => {
@@ -122,7 +123,7 @@ test('frontend Vitest suite aggregates agree and local DGI histories get QEP run
   writeFileSync(a.xml, '<testsuites tests="1" failures="0" errors="0"><testsuite tests="1" skipped="0">' +
     '<testcase><system-err><![CDATA[' + marker + '<failure/>]]></system-err></testcase></testsuite></testsuites>');
   const one = success(a), two = success(b);
-  assert.equal(one.sourceCommit, auditedDgiSha);
+  assert.equal(one.sourceCommit, historicalStandardDgiSha);
   assert.equal(one.collectionState, 'COMPLETE');
   assert.equal(one.cases[0].caseId, two.cases[0].caseId);
   assert.notEqual(one.cases[0].executionId, two.cases[0].executionId);
@@ -150,6 +151,20 @@ test('requires matching Summary v0 identity, approved revision, test phase and o
   }
 });
 
+test('standard Allure evidence accepts the historical standard and current DGI SHAs', () => {
+  for (const layer of ['backend', 'frontend']) {
+    const f = fixture(layer);
+    for (const sha of [historicalStandardDgiSha, reviewedStandardDgiSha]) {
+      writeJson(f.summaryPath, { ...f.summary, commitSha: sha });
+      writeJson(f.manifestPath, { ...f.manifest, commit: sha });
+      assert.equal(success(f).sourceCommit, sha);
+    }
+    writeJson(f.summaryPath, { ...f.summary, commitSha: historicalInfra046DgiSha });
+    writeJson(f.manifestPath, { ...f.manifest, commit: historicalInfra046DgiSha });
+    rejected(f);
+  }
+});
+
 test('consumer Allure collection requires the active review, summary and manifest to agree', () => {
   const f = fixture('frontend');
   const setCommits = (run, audited) => {
@@ -159,14 +174,14 @@ test('consumer Allure collection requires the active review, summary and manifes
   const active = reviewedConsumerDgiSha;
   setCommits(active, active);
   assert.equal(collectConsumer(f.id).sourceCommit, active);
-  rejected(f);
-  setCommits(active, auditedDgiSha);
+  assert.equal(success(f).sourceCommit, active);
+  setCommits(active, historicalStandardDgiSha);
   assert.throws(() => collectConsumer(f.id), /manifest provenance/);
-  setCommits(auditedDgiSha, active);
+  setCommits(historicalStandardDgiSha, active);
   assert.throws(() => collectConsumer(f.id), /summary provenance/);
-  setCommits(auditedDgiSha, auditedDgiSha);
+  setCommits(historicalStandardDgiSha, historicalStandardDgiSha);
   assert.throws(() => collectConsumer(f.id), /summary provenance/);
-  assert.equal(success(f).sourceCommit, auditedDgiSha);
+  assert.equal(success(f).sourceCommit, historicalStandardDgiSha);
   setCommits('f'.repeat(40), 'f'.repeat(40));
   assert.throws(() => collectConsumer(f.id), /summary provenance/);
 });

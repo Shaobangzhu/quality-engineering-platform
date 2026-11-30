@@ -1,6 +1,6 @@
 import { parseStrictJson } from './strict-json.js';
 import { isRecord } from './metadata.js';
-import { auditedCluSha, auditedDgiSha, findSuite, reviewedConsumerDgiSha } from './suite-catalog.js';
+import { auditedCluSha, findSuite, reviewedConsumerDgiSha, reviewedStandardDgiShas } from './suite-catalog.js';
 
 function check(condition: unknown, reason: string): asserts condition {
   if (!condition) throw new Error('Invalid run evidence: ' + reason);
@@ -32,9 +32,10 @@ export function readSummary(bytes: Buffer, runId: string, profile: 'standard' | 
   const suite = findSuite(suiteId);
   check(suite, 'suite catalog');
   const sourceRepository = suite.repository;
-  const reviewedSha = profile === 'consumer' ? reviewedConsumerDgiSha : suiteId === 'clu-unit' ? auditedCluSha : auditedDgiSha;
+  const reviewedCommit = typeof commitSha === 'string' && (profile === 'consumer' ? commitSha === reviewedConsumerDgiSha :
+    suiteId === 'clu-unit' ? commitSha === auditedCluSha : reviewedStandardDgiShas.includes(commitSha));
   check(v.runId === runId && v.sourceRepository === sourceRepository &&
-    commitSha === reviewedSha && v.phase === 'test', 'summary provenance');
+    reviewedCommit && v.phase === 'test', 'summary provenance');
   const start = instant(v.startedAt), stop = instant(v.endedAt);
   check(start <= stop && integer(v.durationMs) && typeof runtimeVersion === 'string' &&
     /^v\d+\.\d+\.\d+$/.test(runtimeVersion), 'summary runtime');

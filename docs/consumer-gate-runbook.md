@@ -2,9 +2,11 @@
 
 Run this procedure from an ordinary Ubuntu Terminal on the QEP host. Use the QEP development dependencies already installed, Node `22.23.4` from `.nvmrc`, npm `10.9.0` or later, and Git with `clone --revision`. If using nvm, run `cd /home/clu/projects/quality-engineering-platform && nvm use` first.
 
-After INFRA-04.6.5.1B is merged, refresh `origin/main` with `git fetch origin` and check out the exact reviewed QEP commit that contains the merged change. Enter its full SHA at the QEP prompt. The procedure checks that this commit is on `origin/main`, contains the acceptance-preparation merge, and matches a clean local checkout. Build this checkout with `npm run build` and perform the 04.5 protection check below before executing the gate.
+Run real-source acceptance in INFRA-04.7.3C after the owner reviews and merges the QEP registration. Refresh `origin/main` with `git fetch origin` and check out the exact reviewed QEP commit containing the registration. Enter its full SHA at the QEP prompt. The procedure checks its ancestry, verifies the clean checkout and checks the compiled DGI selector. Perform the 04.5 protection check below before executing the gate.
 
-Review CLU's package manifest, lockfile, unit tests, build configuration and declaration build script at the exact candidate commit. Enter its full approved SHA at the CLU prompt. The initial example is `8bda12f627e6234ed122fef29b48bd5ee2e2706d`. Use the actual reviewed SHA if the selection changes. Set `clu_original` to the approved local checkout for that SHA if its location differs. DGI is pinned to the reviewed merge `29deef59cd840e9bfc0fe98cf51dc72a5aa0b337`.
+For INFRA-04.7.3C, use the approved CLU commit `8bda12f627e6234ed122fef29b48bd5ee2e2706d`. Review its package manifest, lockfile, unit tests, build configuration and declaration build script. QEP authorizes one current DGI commit for both consumer frontend phases, `be48b7f51898f9108b608d03f13077d73a5ea0eb`. [DGI PR #25](https://github.com/Shaobangzhu/delivery-geo-intelligence/pull/25)
+
+The independent consumer verifier accepts sealed evidence at the current DGI revision and at the retained DGI revisions `2ef00a81e55e7d150770bfc81abffd96dffdc0b3` and `29deef59cd840e9bfc0fe98cf51dc72a5aa0b337`. Use the original expected commits and independently retained issuance digest to verify a historical evaluation. [INFRA-04.6 acceptance](acceptance-04.6.md)
 
 The original CLU checkout had ignored `dist/` output during preparation. The gate rejects this during planning. The procedure checks both original repositories and creates a fresh local CLU checkout at the approved SHA with no pre-existing build output. The original CLU tree and its build output stay in place. If either original path, HEAD or Git status is unexpected, stop and reconcile the input with the owner review before trying again.
 
@@ -18,8 +20,9 @@ set -euo pipefail
 umask 077
 cd /home/clu/projects/quality-engineering-platform
 
-qep_preparation=22507654d58caa8c719bc35a2850da6c03bca1fe
-dgi_sha=29deef59cd840e9bfc0fe98cf51dc72a5aa0b337
+qep_baseline=05ae82e45bc8d1aabc93dcde2bcb7216bf5b123b
+dgi_sha=be48b7f51898f9108b608d03f13077d73a5ea0eb
+clu_sha=8bda12f627e6234ed122fef29b48bd5ee2e2706d
 dgi_original=/home/clu/projects/delivery-geo-intelligence
 clu_original=/home/clu/projects/react-clu-component-lib
 clu_origin=https://github.com/Shaobangzhu/react-clu-component-lib.git
@@ -39,8 +42,8 @@ verify_qep_checkout() {
   [[ $(source_git rev-parse --verify 'HEAD^{commit}') == "$qep_sha" ]] || die 'Unexpected QEP HEAD.'
   source_git merge-base --is-ancestor "$qep_sha" refs/remotes/origin/main \
     || die 'Reviewed QEP commit is missing from origin/main. Refresh the remote reference and check the SHA.'
-  source_git merge-base --is-ancestor "$qep_preparation" "$qep_sha" \
-    || die 'QEP acceptance preparation merge is missing.'
+  source_git merge-base --is-ancestor "$qep_baseline" "$qep_sha" \
+    || die 'Approved QEP baseline is missing.'
   status=$(source_git status --porcelain=v1 --untracked-files=all) || die 'Unable to inspect QEP checkout status.'
   [[ -z $status ]] || die 'QEP checkout has local changes.'
 }
@@ -57,9 +60,6 @@ import assert from 'node:assert/strict';
 import { reviewedConsumerDgiSha } from './dist/suite-catalog.js';
 assert.equal(reviewedConsumerDgiSha, process.argv[2]);
 NODE
-
-read -r -p 'Enter the reviewed CLU candidate SHA (40 lowercase hex characters): ' clu_sha </dev/tty
-[[ $clu_sha =~ ^[0-9a-f]{40}$ ]] || die 'Use the full reviewed CLU SHA.'
 
 source_snapshot() {
   local repo=$1 expected_sha=$2 head ref status

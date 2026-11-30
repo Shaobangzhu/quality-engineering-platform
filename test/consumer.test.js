@@ -6,7 +6,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, re
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { auditedDgiSha, reviewedConsumerDgiSha } from '../dist/suite-catalog.js';
+import { historicalInfra046DgiSha, historicalStandardDgiSha, reviewedConsumerDgiSha } from '../dist/suite-catalog.js';
 import { files, integrity, manifest, tar } from './fixtures/clu-archive.js';
 import { assertRejected, fixture, snapshot } from './git-fixture.js';
 
@@ -158,7 +158,7 @@ function setup(t, options = {}) {
           files[filename] = hash(record);
           counts[status] = (counts[status] ?? 0) + 1;
         }
-        const commit = mode === 'historical-commit' ? ${JSON.stringify(auditedDgiSha)} : sha;
+        const commit = mode === 'historical-commit' ? ${JSON.stringify(historicalStandardDgiSha)} : sha;
         writeFileSync(dir + '/dgi-manifest.json', JSON.stringify({ schemaVersion: 1, commit, branch: 'unknown',
           ciRun: 'local', runtime: process.version, environment: 'local', layer: 'frontend', execution: 'unit',
           dataset: 'synthetic-only-v1', testExitCode: exit, counts, auditedAttachments: 0, omittedAttachments: 0, files }));
@@ -181,7 +181,11 @@ function setup(t, options = {}) {
   // Only the copied fixture CLI trusts the synthetic DGI revision.
   const catalog = join(f.cwd, 'dist/suite-catalog.js');
   const originalCatalog = readFileSync(catalog, 'utf8');
-  if (!options.unreviewedSha) writeFileSync(catalog, originalCatalog.replace(reviewedConsumerDgiSha, dgiSha));
+  if (!options.unreviewedSha) {
+    const selector = `reviewedConsumerDgiSha = '${reviewedConsumerDgiSha}'`;
+    assert.ok(originalCatalog.includes(selector));
+    writeFileSync(catalog, originalCatalog.replace(selector, `reviewedConsumerDgiSha = '${dgiSha}'`));
+  }
   const log = join(f.temp, 'npm.jsonl');
   const dependencyTarballs = readdirSync(registry).map(name => join(registry, name));
 
@@ -235,6 +239,7 @@ function setup(t, options = {}) {
   const execution = ['run', ...selectors, '--execute', '--install-deps'];
   const gate = join(f.cwd, '.local', 'consumer-gate');
   return { f, dgi, cluSha, dgiSha, published, gate, selectors, marker,
+    restoreCatalog: () => writeFileSync(catalog, originalCatalog),
     execute: (...extra) => f.invoke([...execution, ...extra]),
     spawn: (...extra) => spawn(process.execPath, [join(f.cwd, 'dist/cli.js'), 'consumer', ...execution, ...extra],
       { cwd: f.temp, env: f.env, stdio: ['ignore', 'pipe', 'pipe'] }),
@@ -288,6 +293,7 @@ test('plan defaults to read-only and execution options, origins and exact select
   assertRejected(f.invoke(['plan', ...selectors, '--execute', '--install-deps']), /requires? consumer run --execute/);
   assertRejected(f.invoke(['run', ...selectors, '--execute', '--install-deps', '--command', 'npm run build']), /Unknown option/);
   assertRejected(f.invoke(['plan', ...selectors.slice(0, -1), '1234']), /40 hexadecimal/);
+  assertRejected(f.invoke(['plan', ...selectors.slice(0, -1), historicalInfra046DgiSha]), /HEAD does not match/);
   assert.equal(existsSync(gate), false);
   assert.deepEqual(steps(), []);
   assert.deepEqual([snapshot(f.source), snapshot(dgi.source)], before);
@@ -555,7 +561,8 @@ test('verifies sealed evidence offline and rejects tampering or inconsistent res
   assert.deepEqual(snapshot(rig.gate), before);
   assert.deepEqual(rig.steps(), npmBefore);
 
-  // Recreate a v1 seal with the historical commit in every provenance field.
+  // Test the production verifier with each review identity in a synthetic v1 seal.
+  rig.restoreCatalog();
   function resealAtDgiSha(sha) {
     const record = JSON.parse(originalRecord);
     record.commits.dgi = record.phases.baseline.checkoutSha = record.phases.candidate.checkoutSha = sha;
@@ -569,9 +576,11 @@ test('verifies sealed evidence offline and rejects tampering or inconsistent res
     reseal(manifest, report.summaryPath);
     return hash(readFileSync(manifestPath));
   }
-  const historical = { ...report, manifestSha256: resealAtDgiSha(auditedDgiSha) };
-  assert.equal(verified(rig, historical, '--dgi-sha', auditedDgiSha,
-    '--manifest-sha256', historical.manifestSha256).record.commits.dgi, auditedDgiSha);
+  for (const sha of [historicalStandardDgiSha, historicalInfra046DgiSha, reviewedConsumerDgiSha]) {
+    const sealed = { ...report, manifestSha256: resealAtDgiSha(sha) };
+    assert.equal(verified(rig, sealed, '--dgi-sha', sha,
+      '--manifest-sha256', sealed.manifestSha256).record.commits.dgi, sha);
+  }
   const unreviewedDigest = resealAtDgiSha(wrongSha);
   rejected(verify(rig, evaluationId, '--dgi-sha', wrongSha, '--manifest-sha256', unreviewedDigest));
 });
