@@ -67,7 +67,7 @@ node dist/cli.js help
 
 Supply a reviewed checkout path and full SHA. Planning leaves the source and run storage untouched.
 
-The standard DGI backend and frontend unit suites both authorize `be48b7f51898f9108b608d03f13077d73a5ea0eb`, the reviewed merge of DGI PR #25. Standard unit evidence from the prior DGI revision remains verifiable. Real-source acceptance for the new pin is pending in INFRA-04.7.3C. [DGI PR #25](https://github.com/Shaobangzhu/delivery-geo-intelligence/pull/25) · [Runbook](docs/runbook.md)
+INFRA-04.7.3C accepted both standard DGI unit suites at `be48b7f51898f9108b608d03f13077d73a5ea0eb`, the merge of DGI PR #25. This is still the QEP execution pin. DGI main advanced to `6abac9135a7a164039b42bab501a048b10ec0a82` with the React Router and React Router DOM 7.18.5 security patch. Its QEP registration and acceptance are pending. New real DGI execution at the old pin is on operational hold, and previously reviewed evidence remains verifiable. [DGI PR #26](https://github.com/Shaobangzhu/delivery-geo-intelligence/pull/26) · [Runbook](docs/runbook.md)
 
 ```sh
 node dist/cli.js plan --suite clu-unit --source "$SOURCE_PATH" --sha "$SOURCE_SHA" --json
@@ -107,9 +107,9 @@ Add `--install-deps` with separate approval to run `npm ci --ignore-scripts --in
 
 ### Sequential consumer gate
 
-Use `qe consumer plan` with both source paths and full SHAs to preview the CLU build and the DGI baseline and candidate checks. Use `qe consumer run --execute --install-deps` with the same selectors to evaluate and retain the comparison. [Consumer CLI contract and evidence](docs/infra-04.6.3-consumer-gate.md)
+Use `qe consumer plan` with both source paths and full SHAs to preview the CLU build and the DGI baseline and candidate checks. For an authorized evaluation, `qe consumer run --execute --install-deps` uses the same selectors and retains the comparison. The operational hold also applies to new real DGI consumer evaluations. [Consumer CLI contract and evidence](docs/infra-04.6.3-consumer-gate.md)
 
-The consumer frontend phases use the same current DGI commit, `be48b7f51898f9108b608d03f13077d73a5ea0eb`. The approved CLU commit for INFRA-04.7.3C is `8bda12f627e6234ed122fef29b48bd5ee2e2706d`. Sealed evaluations at previously reviewed DGI commits remain independently verifiable. The owner executes and verifies the new comparison in INFRA-04.7.3C. [Consumer gate runbook](docs/consumer-gate-runbook.md)
+The INFRA-04.7.3C consumer evaluation independently verified PASS using the same accepted DGI revision in both frontend phases and CLU `8bda12f627e6234ed122fef29b48bd5ee2e2706d`. Sealed evaluations at previously reviewed DGI commits remain independently verifiable. [Consumer gate runbook](docs/consumer-gate-runbook.md)
 
 ## Local Allure 3 reporting
 
@@ -136,7 +136,7 @@ preserves prior releases and switches the relative `current` symlink atomically.
 [Site promotion runbook](docs/allure3-runbook.md#0451-static-site-promotion)
 
 Use the dedicated `qep-report-hosting` Nginx project to serve the promoted
-report at `http://127.0.0.1:7300/`. [Hosting acceptance and rollback](docs/hosting-04.5-runbook.md)
+report on Ubuntu loopback at `http://127.0.0.1:7300/`. MacBook access uses VS Code Remote-SSH port forwarding. [Hosting acceptance and rollback](docs/hosting-04.5-runbook.md)
 
 ## Test safety
 
@@ -151,5 +151,7 @@ QEP uses local, disposable Git checkouts and a sanitized child environment. The 
 **INFRA-04.5 — Allure report hosting — PASS / CLOSED.** Ubuntu verified loopback-only hosting and database continuity during the controlled Nginx restart. The Mac operator saw 529/529 passed through the Remote-SSH forward and confirmed the downloaded HTML matched the approved digest. [Final acceptance](docs/acceptance-04.5.md)
 
 **INFRA-04.6 — Cross-repository consumer testing — Full Acceptance PASS.** The verified Step C evaluation confirmed that the DGI baseline and retained CLU candidate both passed frontend typecheck, the quality build and the same 257 audited tests at the reviewed revisions. [Full Acceptance](docs/acceptance-04.6.md)
+
+**INFRA-04.7 — Legacy Allure and Cloudflare publication retirement — Technical acceptance PASS.** DGI produces audited raw Allure evidence and JUnit and keeps hosted CI independent. QEP verifies and normalizes selected evidence, generates unified Allure 3 reports, retains accepted history, and promotes verified immutable releases to read-only loopback Nginx hosting. The accepted report has 511 passing cases (171 DGI backend, 257 DGI frontend, 83 CLU). The owner confirmed retirement of the legacy external publication resources. Documentation closure is pending owner merge and post-merge verification. [Final acceptance](docs/acceptance-04.7.md)
 
 Future work includes INFRA-04.8 branch protection.
