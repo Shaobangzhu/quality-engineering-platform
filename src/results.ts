@@ -1,5 +1,6 @@
 import { lstatSync, mkdtempSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { verifiedImport } from './ci-import.js';
 import { adaptCluJUnit } from './clu-junit.js';
 import { collectDgi, dgiSummary } from './dgi-allure.js';
 import { createManifestV1, limitsV1, sha256, verifyManifestV1 } from './result-contract-v1.js';
@@ -12,11 +13,16 @@ const manifestName = 'manifest-v1.json';
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value) + '\n');
 
 export function resultsCli(action: 'collect' | 'verify', runId: string) {
+  if (action === 'verify') {
+    const evidence = verifyResults(runId);
+    return JSON.stringify('receipt' in evidence ? { ...evidence.receipt, receiptSha256: evidence.receiptSha256, counts: evidence.result.counts } : evidence.manifest);
+  }
+  if (verifiedImport(runId)) throw new Error('CI import already collected.');
   return JSON.stringify(inspectResults(action, runId).manifest);
 }
 
 export function verifyResults(runId: string) {
-  return inspectResults('verify', runId);
+  return verifiedImport(runId) ?? inspectResults('verify', runId);
 }
 
 function inspectResults(action: 'collect' | 'verify', runId: string) {

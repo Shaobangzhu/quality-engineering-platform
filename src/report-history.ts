@@ -7,7 +7,7 @@ import { limitsV1, sha256, validRunId } from './result-contract-v1.js';
 import { entries, fdPath, type LocalStorage } from './run-storage.js';
 import { fields, integer } from './run-summary.js';
 import { parseStrictJson } from './strict-json.js';
-import { findSuite } from './suite-catalog.js';
+import { findReportSuite } from './suite-catalog.js';
 
 export const reportManifestName = 'report-manifest.json';
 const manifestByteLimit = 1024 * 1024;
@@ -105,7 +105,7 @@ function readPoint(bytes: Buffer): HistoryPoint {
     const [suiteLabel, repositoryLabel] = result.labels;
     fields(suiteLabel, ['name', 'value']);
     fields(repositoryLabel, ['name', 'value']);
-    const suite = typeof suiteLabel.value === 'string' && findSuite(suiteLabel.value);
+    const suite = typeof suiteLabel.value === 'string' && findReportSuite(suiteLabel.value);
     check(suite && suiteLabel.name === 'suite' && repositoryLabel.name === 'qep.repository' && repositoryLabel.value === suite.repository);
     identities.add(key.slice(0, 32));
     ids.add(result.id);

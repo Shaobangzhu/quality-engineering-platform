@@ -1,4 +1,5 @@
 import packageMetadata from '#package' with { type: 'json' };
+import { importCI } from './ci-import.js';
 import { adaptDgiAllure } from './dgi-allure.js';
 import { planCli } from './plan.js';
 import { reportCli } from './report-cli.js';
@@ -17,6 +18,7 @@ const help = `Usage: qe [help | --help | --version]
        qe consumer plan|run --clu-source <absolute-path> --clu-sha <40-char-sha> --dgi-source <absolute-path> --dgi-sha <40-char-sha>
        qe consumer run --execute --install-deps <same selectors> [--timeout-ms <ms>]
        qe consumer verify --evaluation-id <uuid> [--json] [--clu-sha <sha>] [--dgi-sha <sha>] [--manifest-sha256 <digest>]
+       qe results import-ci --suite <import-suite> --bundle <private-bundle-path>
        qe results collect --run-id <qep-run-uuid>
        qe results verify --run-id <qep-run-uuid>
        qe report plan|build|verify --run-id <qep-run-uuid> [--run-id <qep-run-uuid> ...]
@@ -51,6 +53,14 @@ export function runCli(args: readonly string[]): CliResult | Promise<CliResult> 
     return import('./clu-candidate.js').then(({ candidateCli }) => candidateCli(args.slice(1))).catch((error: unknown) => ({
       exitCode: 2, stderr: error instanceof Error ? error.message : 'Unable to process the CLU candidate.',
     }));
+  }
+
+  if (command === 'results' && extra === 'import-ci') {
+    if (args.length !== 6 || args[2] !== '--suite' || args[4] !== '--bundle') {
+      return { exitCode: 2, stderr: 'Supply results import-ci --suite <import-suite> --bundle <path>.' };
+    }
+    try { return { exitCode: 0, stdout: JSON.stringify(importCI(args[3], args[5])) }; }
+    catch { return { exitCode: 2, stderr: 'Invalid or conflicting CI import evidence.' }; }
   }
 
   if (command === 'results') {

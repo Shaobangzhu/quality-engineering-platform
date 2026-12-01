@@ -116,16 +116,18 @@ Use the same explicit `--run-id <uuid>` selectors with `qe report plan`,
 selectors. The aggregate Allure export is limited to 10,000 cases and 2 MiB of
 result JSON.
 
-The `qep-audited-pass-v1` policy requires every run to pass 04.3 evidence
+For a local-only selection, the `qep-audited-pass-v1` policy requires every run to pass 04.3 evidence
 verification at its catalog repository and audited SHA. Each run must have a
 PASS summary, child exit 0, COMPLETE collection, at least one passing case,
 and zero failed, broken, or unknown cases. Skipped cases count toward the
-total. The three catalog suites can be reported together. When the same
+total. The three locally executable suites can be reported together. When the same
 logical case appears in multiple selected runs, each execution counts
 separately. Allure matches history using the stable, suite-scoped Contract v1
 case ID. For repeated cases within one launch, QEP assigns additional
 occurrence slots in sorted Run ID order to retain each execution. These
 slots describe positions in the selection.
+
+For CI imports, use `qe results import-ci --suite <suite> --bundle <path>` and verify the returned UUID with `qe results verify --run-id <uuid>`. A report that selects an import uses `qep-audited-ci-pass-v1` and verifies its private receipt, trusted CI metadata, archive inventory and normalized cases. Local runs in the same selection still require the standard local PASS evidence. [Seven-suite selection and owner acceptance commands](allure3-runbook.md#extended-ci-evidence-and-ext2-acceptance)
 
 | Exit | Meaning |
 | --- | --- |
@@ -142,7 +144,7 @@ An existing destination is eligible for reuse only after read-only verification.
 Open `.local/reports/<reportId>/index.html` to view the static report.
 
 The report ID is the SHA-256 of the UTF-8 JSON serialization of
-`["qep-report-v1", [[runId, manifestSha256], ...]]`, with pairs sorted by run ID.
+`["qep-report-v1", [[runId, manifestSha256], ...]]`, with entries sorted by run ID. Imported entries have a third element, `receiptSha256`.
 The schema-v2 `report-manifest.json` records this ID, per-run verification
 metadata, aggregate counts, the history sequence and predecessor report ID,
 and the byte lengths and SHA-256 digests of `index.html`, `summary.json`,
@@ -153,7 +155,7 @@ of those earlier reports.
 ### Local history and recovery
 
 Each accepted build contributes exactly one Allure 3 JSONL entry, even when
-it contains runs from all three suites. The entry lives at
+it contains runs from all seven suites. The entry lives at
 `.local/reports/<reportId>/history.jsonl`. QEP holds an exclusive, nonblocking
 lock on the private reports directory, checks the accepted sequence and
 digests, then concatenates the entries into a staging file for Allure's

@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import type { Outcome } from './run-process.js';
 import { parseStrictJson } from './strict-json.js';
 import { isRecord } from './metadata.js';
-import { findSuite, type SuiteDefinition } from './suite-catalog.js';
+import { findReportSuite, type ReportSuite } from './suite-catalog.js';
 
-type SuiteId = SuiteDefinition['id'];
+type SuiteId = ReportSuite;
 export type CaseStatus = 'passed' | 'failed' | 'broken' | 'skipped' | 'unknown';
 type CollectionState = 'COMPLETE' | 'PARTIAL' | 'INVALID';
 type Counts = Record<CaseStatus | 'total', number>;
@@ -43,7 +43,7 @@ export function validRunId(id: unknown): asserts id is string {
 }
 
 function suiteId(value: unknown): SuiteId {
-  const suite = typeof value === 'string' && findSuite(value);
+  const suite = typeof value === 'string' && findReportSuite(value);
   requireValue(suite, 'suiteId');
   return suite.id;
 }
@@ -115,16 +115,7 @@ function provenance(value: Record<string, unknown>): Provenance {
   return { runId: value.runId, suiteId: suiteId(value.suiteId), sourceCommit: value.sourceCommit };
 }
 
-export function parseResultV1(bytes: Uint8Array): ResultContractV1 {
-  const value = parse(bytes, limitsV1.resultBytes);
-  fields(value, [...header, 'executionStatus', 'collectionState', 'cases', 'counts'], ['childExitCode']);
-  const run = provenance(value);
-  const { executionStatus, collectionState, childExitCode } = value;
-  requireValue(executionStatus === 'PASS' || executionStatus === 'FAIL' || executionStatus === 'BLOCKED' ||
-    executionStatus === 'CANCELLED' || executionStatus === 'TIMEOUT' || executionStatus === 'UNKNOWN', 'execution status');
-  requireValue(collectionState === 'COMPLETE' || collectionState === 'PARTIAL' || collectionState === 'INVALID', 'collection state');
-  requireValue(childExitCode == null || (typeof childExitCode === 'number' && Number.isInteger(childExitCode) &&
-    childExitCode >= 0 && childExitCode <= 255), 'child exit');
+function caseInventory(value: Record<string, unknown>, run: Provenance) {
   requireValue(Array.isArray(value.cases) && value.cases.length <= limitsV1.cases, 'case limit');
   const seen = new Set<string>();
   const cases = value.cases.map((item: unknown) => {
@@ -141,6 +132,37 @@ export function parseResultV1(bytes: Uint8Array): ResultContractV1 {
   const counts = deriveCounts(cases);
   fields(value.counts, Object.keys(counts));
   for (const [key, count] of Object.entries(counts)) requireValue(value.counts[key] === count, 'counts');
+  return { cases, counts };
+}
+
+export function parseWrapperResult(bytes: Uint8Array) {
+  const value = parse(bytes, limitsV1.resultBytes);
+  fields(value, [...header, 'executionStatus', 'collectionState', 'cases', 'counts', 'exitEvidence']);
+  const run = provenance(value);
+  fields(value.exitEvidence, ['kind']);
+  requireValue((run.suiteId === 'clu-stories' || run.suiteId === 'clu-visual') &&
+    value.exitEvidence.kind === 'verified-ci-wrapper-step' && value.executionStatus === 'PASS' &&
+    value.collectionState === 'COMPLETE', 'CI wrapper evidence');
+  const { cases, counts } = caseInventory(value, run);
+  requireValue(counts.passed > 0 && !counts.failed && !counts.broken && !counts.unknown, 'CI wrapper counts');
+  return { schemaVersion: 1, ...run, executionStatus: 'PASS', collectionState: 'COMPLETE',
+    exitEvidence: { kind: 'verified-ci-wrapper-step' }, cases, counts } as const;
+}
+
+export type ReportResult = ResultContractV1 | ReturnType<typeof parseWrapperResult>;
+
+export function parseResultV1(bytes: Uint8Array): ResultContractV1 {
+  const value = parse(bytes, limitsV1.resultBytes);
+  fields(value, [...header, 'executionStatus', 'collectionState', 'cases', 'counts'], ['childExitCode']);
+  const run = provenance(value);
+  requireValue(run.suiteId !== 'clu-stories' && run.suiteId !== 'clu-visual', 'suite requires CI wrapper evidence');
+  const { executionStatus, collectionState, childExitCode } = value;
+  requireValue(executionStatus === 'PASS' || executionStatus === 'FAIL' || executionStatus === 'BLOCKED' ||
+    executionStatus === 'CANCELLED' || executionStatus === 'TIMEOUT' || executionStatus === 'UNKNOWN', 'execution status');
+  requireValue(collectionState === 'COMPLETE' || collectionState === 'PARTIAL' || collectionState === 'INVALID', 'collection state');
+  requireValue(childExitCode == null || (typeof childExitCode === 'number' && Number.isInteger(childExitCode) &&
+    childExitCode >= 0 && childExitCode <= 255), 'child exit');
+  const { cases, counts } = caseInventory(value, run);
   requireValue((counts.total === 0) === (collectionState === 'INVALID'), 'collection evidence');
   if (executionStatus === 'PASS') {
     requireValue(childExitCode === 0 && counts.passed > 0 && !counts.failed && !counts.broken && !counts.unknown &&

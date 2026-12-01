@@ -8,10 +8,10 @@ import {
 } from './report-history.js';
 import { reportFileLimits, verifyReportOutput } from './report-output.js';
 import { deriveCounts, sha256, validRunId } from './result-contract-v1.js';
+import { findReportSuite } from './suite-catalog.js';
 import { verifyResults } from './results.js';
 import { entries, fdPath, localRoot, requirePrivateDirectory, withLocalStorage, type LocalStorage } from './run-storage.js';
 
-const policy = 'qep-audited-pass-v1';
 const maxRuns = 32;
 const publishedNames = [...allureReportFiles, reportManifestName];
 const publishedWithHistory = [...publishedNames, allureHistoryName];
@@ -32,6 +32,13 @@ function selectRuns(ids: readonly string[]) {
   return verified.map((evidence, index) => {
     if (!evidence || evidence.result.collectionState === 'INVALID') {
       throw new ReportError(`Run ${ids[index]}: invalid or missing evidence.`);
+    }
+    if ('receipt' in evidence) {
+      const { result, receipt, receiptSha256, manifestSha256 } = evidence;
+      return { input: { runId: result.runId, suiteId: result.suiteId, sourceRepository: findReportSuite(result.suiteId)!.repository,
+        sourceCommit: result.sourceCommit, executionStatus: result.executionStatus, exitEvidence: receipt.exitEvidence,
+        collectionState: result.collectionState, counts: result.counts, manifestSha256, resultSha256: receipt.resultSha256,
+        receiptSha256 }, result };
     }
     const { run, result, manifest, manifestSha256 } = evidence;
     if (run.status !== result.executionStatus || run.exitCode !== result.childExitCode ||
@@ -61,7 +68,9 @@ function selectRuns(ids: readonly string[]) {
 function planReport(ids: readonly string[]) {
   const selected = selectRuns(ids);
   const runs = selected.map(item => item.input);
-  const reportId = sha256(JSON.stringify(['qep-report-v1', runs.map(run => [run.runId, run.manifestSha256])]));
+  const reportId = sha256(JSON.stringify(['qep-report-v1', runs.map(run =>
+    run.receiptSha256 ? [run.runId, run.manifestSha256, run.receiptSha256] : [run.runId, run.manifestSha256])]));
+  const policy = runs.some(run => run.receiptSha256) ? 'qep-audited-ci-pass-v1' : 'qep-audited-pass-v1';
   const counts = deriveCounts([]);
   for (const { result } of selected) {
     counts.total += result.counts.total;

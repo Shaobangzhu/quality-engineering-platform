@@ -157,3 +157,60 @@ active release. A terminated publisher releases its lock automatically. An
 interruption can leave a private `.pending-*` directory. Later promotions can
 proceed without using it. The loopback Nginx service reads the promoted report
 through `current/`. [Hosting and owner validation](infra-04.5.2-report-hosting.md)
+
+## Extended CI evidence and EXT.2 acceptance
+
+The owner captures original artifact ZIP bytes and GitHub API response bodies before artifact expiry. Under a private bundle directory use one owner-only directory per repository, named `dgi` and `clu`. Save the run as `run.json`, its complete attempt-specific jobs list as `jobs.json`, and its complete artifact list as `artifacts.json`. Save each artifact detail as `<artifact-id>.json` and its original archive as `<artifact-id>.zip`. Use the GitHub Actions run, run-attempt jobs, run artifacts, artifact detail and archive endpoints for the same repository. Keep credentials and request headers out of the capture. Compare each original ZIP's SHA-256 to the artifact API digest before retention. Repacking a ZIP changes its identity.
+
+| Suite | Reviewed push run, attempt 1 | Artifact IDs and names |
+| --- | --- | --- |
+| `dgi-integration` | DGI `46585637594` on `main` | `15456553834` allure-integration, `15456404233` integration |
+| `dgi-e2e` | DGI `46585637594` on `main` | `15456738909` allure-e2e, `15457212922` e2e-chromium |
+| `clu-stories` | CLU `45527591508` on `master` | `14982937262` clu-component-a11y |
+| `clu-visual` | CLU `45527591508` on `master` | `14983666485` clu-visual-diffs |
+
+DGI at `6abac9135a7a164039b42bab501a048b10ec0a82` runs `npm run test:backend:integration` and `npm run test:e2e` through blocking pipelines with `pipefail`. Its manifests record the actual test exit. Integration includes the API and database cases. Node JUnit represents executed parent tests as suites. QEP reconciles their names and the leaf testcase inventory with audited native identities. E2E requires agreement across Chromium JUnit, Playwright JSON and the audited Allure batch. Its reviewed PASS profile admits a single passed attempt per logical case. Counts come from verified case records.
+
+CLU at `8bda12f627e6234ed122fef29b48bd5ee2e2706d` runs `node scripts/browser-container.mjs stories` or `visual` through `pipefail`. The reviewed workflow's blocking test step has no failure masking. The wrapper propagates Docker and inner script failures, including export failure after a successful test. The verified step conclusion establishes wrapper success. Storybook contributes one case per reported story testcase. The visual key includes the validated desktop or mobile project. Accessibility assertions, diagnostics, screenshots and retries add no extra cases.
+
+The owner's retained API metadata is the trust anchor. QEP checks its consistency with pinned repository, commit, workflow, attempt, job, blocking step, gate and artifact identities. Digests bind the captured bytes within this boundary. Treat a bundle supplied by another party as untrusted. Only these reviewed runs are eligible. Other projects, failure/partial/flaky runs, coverage and security jobs remain with the producers. The import performs local reads and normalization. It uses the existing Linux storage facilities and bounded in-memory ZIP reads.
+
+### Owner commands
+
+Run this Bash block from the QEP root after building. It uses the retained capture and the three accepted local UUIDs from INFRA-04.8. The plan checks the seven individual totals before the build adds a local report history entry. Verification checks the same report ID. The expected result for this capture is 763 passes.
+
+```bash
+set -euo pipefail
+npm run build
+qe=(node dist/cli.js)
+bundle="$PWD/.local/extended-ci.nPecP1"
+ids=(80cc18a0-9718-45c0-9875-3266c42c3348
+     7d86c90e-c1d6-4a8a-b46f-ed867cd25ffd
+     01ca49e4-dc10-4317-8362-99ec59dcf372)
+
+for suite in dgi-integration dgi-e2e clu-stories clu-visual; do
+  received=$("${qe[@]}" results import-ci --suite "$suite" --bundle "$bundle")
+  id=$(jq -er '.runId' <<<"$received")
+  checked=$("${qe[@]}" results verify --run-id "$id")
+  jq -en --argjson a "$received" --argjson b "$checked" '$a == $b' >/dev/null
+  ids+=("$id")
+  jq '{suiteId,runId,counts,receiptSha256}' <<<"$checked"
+done
+
+selectors=()
+for id in "${ids[@]}"; do selectors+=(--run-id "$id"); done
+plan=$("${qe[@]}" report plan "${selectors[@]}")
+jq -e '
+  .counts == {total:763,passed:763,failed:0,broken:0,skipped:0,unknown:0}
+  and (.runs | length == 7)
+  and ([.runs[] | {key:.suiteId,value:.counts.passed}] | from_entries) ==
+    {"dgi-backend-unit":171,"dgi-frontend-unit":257,"clu-unit":83,
+     "dgi-integration":55,"dgi-e2e":25,"clu-stories":166,"clu-visual":6}
+' <<<"$plan" >/dev/null
+"${qe[@]}" report build "${selectors[@]}"
+verified=$("${qe[@]}" report verify "${selectors[@]}")
+jq -e --arg id "$(jq -r .reportId <<<"$plan")" \
+  '.status == "verified" and .reportId == $id and .counts.passed == 763' <<<"$verified"
+```
+
+Retain the issuance digests and report ID with the owner's acceptance record. QEP keeps private copies of the ZIPs, metadata, normalized bytes, manifest and receipt under `.local/ci-imports/<suite>/<qep-uuid>/`. Reimporting the same bytes reuses the UUID. Conflicting bytes for the same execution fail. Report verification reconstructs the evidence from this storage after the input bundle or GitHub artifacts expire. Back up the full import directory with its permissions and UUID to recover existing reports. Reimport from a source bundle into empty storage issues a new UUID. If both the retained originals and backups are lost after expiry, the old launch lacks verifiable evidence. A new workflow run requires separate review.

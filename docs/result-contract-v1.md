@@ -8,8 +8,8 @@ A result describes one execution of one catalog suite at one source commit. Its 
 | --- | --- |
 | `schemaVersion` | Integer 1 |
 | `runId` | Lowercase UUIDv4 with RFC variant, assigned by QEP |
-| `suiteId` | `dgi-backend-unit`, `dgi-frontend-unit`, or `clu-unit` |
-| `sourceCommit` | Full 40-character lowercase Git SHA from the verified checkout. The suite catalog identifies its repository. |
+| `suiteId` | Local suites `dgi-backend-unit`, `dgi-frontend-unit`, `clu-unit` and imported suites `dgi-integration`, `dgi-e2e` |
+| `sourceCommit` | Full 40-character lowercase Git SHA from the verified checkout or reviewed CI execution. The suite catalog identifies its repository. |
 | `executionStatus` | `PASS`, `FAIL`, `BLOCKED`, `CANCELLED`, `TIMEOUT`, or `UNKNOWN` |
 | `childExitCode` | Optional. An integer from 0 through 255, or null when unavailable |
 | `collectionState` | `COMPLETE`, `PARTIAL`, or `INVALID` |
@@ -55,3 +55,9 @@ Pass the final result bytes to `createManifestV1`. It validates the result befor
 Use `parseResultV1` for external result bytes and `verifyManifestV1` for artifact pairs. TypeScript annotations alone provide no runtime validation. Bound each read at its file limit before allocating input buffers. The module performs no filesystem access. All stored strings have fixed vocabularies or identifier formats. Unknown fields, duplicate JSON members, malformed UTF-8, and unsupported versions fail validation. Errors contain fixed diagnostic labels.
 
 The schema provides no free-text or attachments field. Logical keys stay on the producer side of the digest. Raw console output, assertion values, stack traces, credentials and host paths have no place in the artifact. Only trusted QEP run and checkout metadata should supply the header identifiers. The v1 module is independent of Summary v0, runner execution, framework adapters and report rendering.
+
+## Imported CLU wrapper result v1
+
+The private `ci-wrapper-result-v1.json` represents `clu-stories` and `clu-visual`. It uses schema version 1, the shared provenance header, the same hashed case and execution identities, and the same derived count checks. It requires PASS, COMPLETE, positive passed evidence, and zero failed, broken and unknown cases. It omits `childExitCode` and requires `"exitEvidence":{"kind":"verified-ci-wrapper-step"}`. Its one-file manifest names the variant explicitly.
+
+The variant identifies the evidence the verifier must reconstruct. QEP validates the trusted GitHub records, pinned workflow and job identities, fail-closed test step, aggregate gate, archive bytes and expected JUnit inventory. It reconstructs the result, manifest and private CI receipt before accepting the UUID. DGI CI results use ordinary V1 and the numeric `testExitCode` recorded by their producer. Their receipt identifies this basis as `audited-manifest-exit`. A local summary cannot select the wrapper verifier. [Import and verification procedure](allure3-runbook.md#extended-ci-evidence-and-ext2-acceptance)

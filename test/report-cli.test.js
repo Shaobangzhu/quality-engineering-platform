@@ -18,6 +18,7 @@ import { allureReportFiles, generateAllureInStage, localizeAllureHtml } from '..
 import { sha256 } from '../dist/result-contract-v1.js';
 import { auditedCluSha, historicalStandardDgiSha } from '../dist/suite-catalog.js';
 import { hostingSmoke } from '../scripts/hosting-smoke.js';
+import { syntheticBundle, writeBundle } from './fixtures/ci-import.js';
 import { syntheticHosting } from './fixtures/hosting-http.js';
 
 const modules = fileURLToPath(new URL('../node_modules', import.meta.url));
@@ -46,7 +47,7 @@ async function installation(t, realGenerator = false) {
   function report(action, ...ids) {
     return runCli(['report', action, ...ids.flatMap(id => ['--run-id', id])]);
   }
-  function run(suite = 'clu-unit', outcome = pass, patch = {}, collect = true) {
+  function run(suite = 'clu-unit', outcome = pass, patch = {}, collect = true, allPassed = false) {
     const id = randomUUID();
     const directory = join(runs, id);
     const clu = suite === 'clu-unit';
@@ -62,8 +63,9 @@ async function installation(t, realGenerator = false) {
       const folder = join(directory, 'workspace/artifacts/qep');
       mkdirSync(folder, { recursive: true, mode: 0o700 });
       writeJson(summaryPath, summary);
-      const xml = '<testsuite tests="2" skipped="1"><testcase name="' + privateMarker +
-        '"/><testcase name="skip"><skipped/></testcase></testsuite>';
+      const second = allPassed ? '<testcase name="pass"/>' : '<testcase name="skip"><skipped/></testcase>';
+      const xml = '<testsuite tests="2" skipped="' + (allPassed ? 0 : 1) + '"><testcase name="' + privateMarker +
+        '"/>' + second + '</testsuite>';
       evidence = join(folder, 'unit.xml');
       writeFileSync(evidence, xml);
       writeFileSync(join(directory, 'clu-junit.receipt'), JSON.stringify([sha256(readFileSync(summaryPath)), sha256(xml)]) + '\n');
@@ -853,4 +855,61 @@ test('rejects partial and unexpected output, count mismatch and wrong case inven
     writeFileSync(path, html);`, true);
   rejected(report('build', id), /case inventory mismatch/);
   assert.deepEqual(readdirSync(reports), []);
+});
+
+test('seven-suite report reconstructs private imports, binds their receipts and preserves a prior local launch', async t => {
+  const { root, run, report, runCli, reports } = await installation(t, true);
+  const local = [run('clu-unit', pass, {}, true, true).id, run('dgi-backend-unit').id, run('dgi-frontend-unit').id];
+  const historical = success(report('build', ...local));
+  const historicalManifest = join(reports, historical.reportId, 'report-manifest.json');
+  const original = snapshot([historicalManifest]);
+  const imported = [];
+  for (const suite of ['dgi-integration', 'dgi-e2e', 'clu-stories', 'clu-visual']) {
+    const bundle = writeBundle(root, suite, syntheticBundle(suite));
+    const args = ['results', 'import-ci', '--suite', suite, '--bundle', bundle];
+    const accepted = success(runCli(args));
+    assert.deepEqual(success(runCli(args)), accepted);
+    const id = accepted.runId;
+    assert.deepEqual(success(runCli(['results', 'verify', '--run-id', id])), accepted);
+    imported.push(accepted);
+    const changed = syntheticBundle(suite, archives => {
+      const diagnostic = archives.at(-1);
+      diagnostic[Object.keys(diagnostic).find(path => path.endsWith('.log'))] = 'different diagnostics';
+    });
+    writeBundle(root, suite, changed);
+    rejected(runCli(args), /conflicting CI import/);
+    rmSync(bundle, { recursive: true });
+  }
+  const ids = [...local, ...imported.map(i => i.runId)];
+  const built = success(report('build', ...ids));
+  assert.equal(built.counts.total, 10);
+  assert.equal(built.counts.passed, 10);
+  assert.equal(new Set(built.runs.map(r => r.suiteId)).size, 7);
+  const verified = success(report('verify', ...ids));
+  assert.equal(verified.reportId, built.reportId);
+  for (const accepted of imported) {
+    const entry = verified.runs.find(r => r.suiteId === accepted.suiteId);
+    assert.equal(entry.receiptSha256, accepted.receiptSha256);
+    assert.deepEqual(entry.exitEvidence, accepted.exitEvidence);
+  }
+  assert.equal(success(report('verify', ...local)).reportId, historical.reportId);
+  assert.deepEqual(snapshot([historicalManifest]), original);
+  const { suiteId, runId } = imported.at(-1);
+  const dir = join(root, '.local/ci-imports', suiteId, runId);
+  const wrapper = JSON.parse(readFileSync(join(dir, 'ci-wrapper-result-v1.json')));
+  assert.equal(Object.hasOwn(wrapper, 'childExitCode'), false);
+  assert.deepEqual(wrapper.exitEvidence, { kind: 'verified-ci-wrapper-step' });
+  assert.equal(new Set(wrapper.cases.map(c => c.caseId)).size, 2);
+  const collision = join(root, '.local/runs', runId);
+  mkdirSync(collision);
+  rejected(report('plan', ...ids), /invalid or missing/);
+  rmSync(collision, { recursive: true });
+  for (const file of ['ci-receipt-v1.json', 'jobs.json', '14983666485.zip', 'ci-wrapper-result-v1.json']) {
+    const path = join(dir, file);
+    const bytes = readFileSync(path);
+    writeFileSync(path, Buffer.from('{}'));
+    rejected(report('verify', ...ids), /invalid or missing/);
+    rejected(runCli(['results', 'verify', '--run-id', runId]), /Invalid/);
+    writeFileSync(path, bytes);
+  }
 });
