@@ -1,16 +1,20 @@
 # CLU-to-DGI consumer gate owner runbook
 
-Run this procedure from an ordinary Ubuntu Terminal on the QEP host. Use the QEP development dependencies already installed, Node `22.23.4` from `.nvmrc`, npm `10.9.0` or later, and Git with `clone --revision`. If using nvm, run `cd /home/clu/projects/quality-engineering-platform && nvm use` first.
+Run the read-only checks from an ordinary Ubuntu terminal on the QEP host. Use the QEP development dependencies already installed, Node `22.23.4` from `.nvmrc`, npm `10.9.0` or later, and Git with `clone --revision`. If using nvm, run `cd /home/clu/projects/quality-engineering-platform && nvm use` first.
 
-Run real-source acceptance in INFRA-04.7.3C after the owner reviews and merges the QEP registration. Refresh `origin/main` with `git fetch origin` and check out the exact reviewed QEP commit containing the registration. Enter its full SHA at the QEP prompt. The procedure checks its ancestry, verifies the clean checkout and checks the compiled DGI selector. Perform the 04.5 protection check below before executing the gate.
+The INFRA-04.7.3C owner run and independent verification both passed. The recorded execution procedure below is retained for audit. Use the read-only protection checks to verify the accepted report and retained rollback release. [INFRA-04.7 acceptance](acceptance-04.7.md)
 
-For INFRA-04.7.3C, use the approved CLU commit `8bda12f627e6234ed122fef29b48bd5ee2e2706d`. Review its package manifest, lockfile, unit tests, build configuration and declaration build script. QEP authorizes one current DGI commit for both consumer frontend phases, `be48b7f51898f9108b608d03f13077d73a5ea0eb`. [DGI PR #25](https://github.com/Shaobangzhu/delivery-geo-intelligence/pull/25)
+INFRA-04.7.3C used approved CLU commit `8bda12f627e6234ed122fef29b48bd5ee2e2706d`. The QEP implementation still pins `be48b7f51898f9108b608d03f13077d73a5ea0eb` for both consumer frontend phases. [DGI PR #25](https://github.com/Shaobangzhu/delivery-geo-intelligence/pull/25)
 
-The independent consumer verifier accepts sealed evidence at the current DGI revision and at the retained DGI revisions `2ef00a81e55e7d150770bfc81abffd96dffdc0b3` and `29deef59cd840e9bfc0fe98cf51dc72a5aa0b337`. Use the original expected commits and independently retained issuance digest to verify a historical evaluation. [INFRA-04.6 acceptance](acceptance-04.6.md)
+The independent consumer verifier accepts sealed evidence at the accepted INFRA-04.7 DGI revision and at the retained DGI revisions `2ef00a81e55e7d150770bfc81abffd96dffdc0b3` and `29deef59cd840e9bfc0fe98cf51dc72a5aa0b337`. Use the original expected commits and independently retained issuance digest to verify a historical evaluation. [INFRA-04.6 acceptance](acceptance-04.6.md)
 
 The original CLU checkout had ignored `dist/` output during preparation. The gate rejects this during planning. The procedure checks both original repositories and creates a fresh local CLU checkout at the approved SHA with no pre-existing build output. The original CLU tree and its build output stay in place. If either original path, HEAD or Git status is unexpected, stop and reconcile the input with the owner review before trying again.
 
 ## Plan, verify, authorize and run
+
+**Recorded INFRA-04.7.3C owner procedure.** New real DGI consumer execution at the superseded pin is on operational hold pending separate review, registration and validation of security-patched DGI main `6abac9135a7a164039b42bab501a048b10ec0a82`. Keep the historical example for audit and leave the CLI selectors in place until the reviewed maintenance task updates them. [Security maintenance follow-up](acceptance-04.7.md#n-security-maintenance-follow-up)
+
+For future authorized work, verify the active report before and after execution, including after a failed or blocked gate. Use the exact reviewed QEP commit and owner-approved source checkouts with clean Git state, their approved origins and HEADs matching the full selected SHAs. Review the CLU manifest, lockfile, tests and build inputs. If DGI main has advanced, leave the original checkout at the owner-selected ref and obtain an approved exact source checkout for the reviewed revision. Keep the source identity checks and required QEP registration in force. A verified plan still requires separate owner `RUN` authorization.
 
 The `RUN` prompt authorizes the displayed sequence and dependency installation after the plan has been checked. The gate runs CLU unit and package checks, followed by DGI baseline and candidate checks, in one evaluation. All three installs use `npm ci --ignore-scripts --include=dev` in private workspaces and can reach the npm registry. The DGI quality builds use `NODE_ENV=production`. The baseline tests check the published registry pin, and the candidate tests receive the verified archive's SHA-512 SRI after QEP verifies the installed package bytes.
 
@@ -199,9 +203,51 @@ BASH
 
 Retain `plan.json`, the execution exit and output, `issuance.txt`, the source comparisons and `verification.json` privately alongside the evaluation UUID. Preserve the issuance digest separately from the sealed evaluation for later verification. Review the record's steps for CLU unit, build and pack, and for both DGI typecheck, build and test phases. Compare the published registry resolution with the installed candidate file resolution, the archive SRI, the React version, the original and patched lockfile digests, the audited counts and the case hash.
 
+## Read-only 04.7 active report and serving check
+
+Run this check from the built, reviewed QEP checkout. Use the fixed Run IDs of the accepted INFRA-04.7 report regardless of which report was generated most recently. For a future authorized evaluation, retain the before and after outputs privately. The private report and history, the active release on disk, and both loopback HTTP responses must match the accepted baseline.
+
+```bash
+bash <<'BASH'
+set -euo pipefail
+cd /home/clu/projects/quality-engineering-platform
+report_id=865501f01c5812ad9dbb8d1d6c57e5bb8f858e23c5f40eac2a5aaabe7954226f
+previous_report_id=4a01f5da12c7404e80d4b1317eb312685e16f9cc85387f665d29828e264df6ee
+html_sha=942a4b4827d246d391f76dd79085227fb71af7d24bd2e7c175e4e1abaf934d3d
+runs=(--run-id 96219be8-f128-4507-a01e-58a5e75493a3
+      --run-id 445b7c17-2e04-4145-9a06-ada9e6c9c5ab
+      --run-id 01ca49e4-dc10-4317-8362-99ec59dcf372)
+node dist/cli.js report verify "${runs[@]}" | node -e '
+  const assert = require("node:assert/strict");
+  const report = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+  assert.equal(report.status, "verified");
+  assert.equal(report.reportId, process.argv[1]);
+  assert.equal(report.counts.total, 511);
+  assert.equal(report.counts.passed, 511);
+  assert.deepEqual(report.history, { acceptedLaunches: 2, previousReportId: process.argv[2] });
+  console.log("Accepted private report and history verified");
+' "$report_id" "$previous_report_id"
+node dist/cli.js site verify "${runs[@]}" | node -e '
+  const assert = require("node:assert/strict");
+  const site = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+  assert.equal(site.status, "verified");
+  assert.equal(site.reportId, process.argv[1]);
+  assert.equal(site.index.sha256, process.argv[2]);
+  assert.equal(site.index.bytes, 3618422);
+  console.log("Accepted Nginx release verified on disk");
+' "$report_id" "$html_sha"
+for route in / /index.html; do
+  digest=$(curl --noproxy '*' --fail --silent --show-error --max-time 10 \
+    "http://127.0.0.1:7300$route" | sha256sum)
+  [[ ${digest%% *} == "$html_sha" ]]
+  printf '%s %s\n' "$route" "$html_sha"
+done
+BASH
+```
+
 ## Read-only 04.5 report and serving check
 
-Use the following commands from the built, reviewed QEP checkout before owner execution and again after it returns, including after a failed or blocked gate. Retain both outputs with the evaluation evidence. Each check verifies the private accepted report, Allure history and active Nginx HTML using the three accepted Run IDs. The verified result should show 529 passing cases and one accepted history launch. Both HTTP responses must match the accepted SHA-256.
+Use this read-only check for the historical 529-case report. It verifies the historical report and its history, then plans activation of the retained release using the historical Run IDs. The expected plan applies while the 511-case release is active. Use the [active protection check](#read-only-047-active-report-and-serving-check) to verify serving.
 
 ```bash
 bash <<'BASH'
@@ -222,21 +268,16 @@ node dist/cli.js report verify "${runs[@]}" | node -e '
   assert.deepEqual(report.history, { acceptedLaunches: 1, previousReportId: null });
   console.log("Accepted private report and history verified");
 ' "$report_id"
-node dist/cli.js site verify "${runs[@]}" | node -e '
+node dist/cli.js site plan "${runs[@]}" | node -e '
   const assert = require("node:assert/strict");
   const site = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-  assert.equal(site.status, "verified");
+  assert.equal(site.status, "planned");
+  assert.equal(site.operation, "activate");
   assert.equal(site.reportId, process.argv[1]);
   assert.equal(site.index.sha256, process.argv[2]);
   assert.equal(site.index.bytes, 3104756);
-  console.log("Accepted Nginx release verified on disk");
+  console.log("Retained release is eligible for activation");
 ' "$report_id" "$html_sha"
-for route in / /index.html; do
-  digest=$(curl --noproxy '*' --fail --silent --show-error --max-time 10 \
-    "http://127.0.0.1:7300$route" | sha256sum)
-  [[ ${digest%% *} == "$html_sha" ]]
-  printf '%s %s\n' "$route" "$html_sha"
-done
 BASH
 ```
 
@@ -245,7 +286,6 @@ BASH
 | Status | Required evidence |
 | --- | --- |
 | Synthetic validation PASS | Build, typecheck, lint, standard QEP suite and the QEP-only consumer fixtures pass. |
-| Real-source integration pending | An owner run at the approved source SHAs and its independent verification are still due. A plan only confirms preflight. |
-| Real-source integration verified | The owner retains a run exit of `0`, `verified: true`, a `PASS` decision, all three passing phases, matching audited DGI cases and preserved source and hosting evidence. |
+| INFRA-04.7.3C real-source integration PASS | Evaluation `66ddb77d-837c-4d99-b974-25fc4fb028af` recorded run exit `0`, independent verifier exit `0`, `verified: true`, a `PASS` decision, all three passing phases, matching audited DGI cases and preserved source and hosting evidence. |
 
 If a run produces valid evidence with `FAIL` or `BLOCKED`, keep the evaluation and record its decision and reason. Report any source or hosting discrepancy with the associated verification output. Stop on unsafe cleanup and retain the lock and scratch directory for inspection before retrying. [Evidence contract](infra-04.6.4-consumer-evidence.md) · [Acceptance preparation](acceptance-04.6.md)

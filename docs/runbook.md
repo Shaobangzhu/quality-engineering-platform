@@ -24,7 +24,7 @@ Use a local, ordinary SHA-1 Git checkout with an absolute canonical path and a c
 
 Set `SUITE` to a catalog ID, `SOURCE_PATH` to the approved checkout's absolute path and `SOURCE_SHA` to its full 40-character SHA.
 
-Use these revisions for new reviewed runs. Each standard DGI unit suite authorizes only the DGI revision in the table, the merge of DGI PR #25. Owner-run acceptance at that revision is pending in INFRA-04.7.3C. The prior acceptance still documents its original revisions and its results remain verifiable. [DGI PR #25](https://github.com/Shaobangzhu/delivery-geo-intelligence/pull/25) · [Prior acceptance](acceptance-04.2.md#final-level-a-and-level-b-acceptance--2026-11-24)
+The table records the approved catalog selectors. INFRA-04.7.3C accepted both standard DGI suites at the merge of DGI PR #25. Each suite still pins that exact DGI revision. [DGI PR #25](https://github.com/Shaobangzhu/delivery-geo-intelligence/pull/25) · [INFRA-04.7 acceptance](acceptance-04.7.md)
 
 | Suite ID | Catalog command | Source and revision | Evidence format |
 | --- | --- | --- | --- |
@@ -32,7 +32,11 @@ Use these revisions for new reviewed runs. Each standard DGI unit suite authoriz
 | `dgi-frontend-unit` | `npm run test:frontend` | `delivery-geo-intelligence`, `be48b7f51898f9108b608d03f13077d73a5ea0eb` | `dgi-frontend-allure` |
 | `clu-unit` | `npm test` | `react-clu-component-lib` (`@shaobangzhu/clu-ui`), `8bda12f627e6234ed122fef29b48bd5ee2e2706d` | `standard` |
 
-Use the following templates for future authorized runs. Run one suite at a time. The approved profiles require neither Docker nor a database.
+**Operational hold.** Pause new real DGI execution at the superseded pin pending separate review, registration and validation of security-patched DGI main `6abac9135a7a164039b42bab501a048b10ec0a82`. This is an operator procedure. The CLI pin still applies, and read-only evidence and report verification remain available. [Security maintenance follow-up](acceptance-04.7.md#n-security-maintenance-follow-up)
+
+If the original checkout has advanced, leave it at the owner-selected ref. For a future authorized run, select an owner-approved clean checkout whose exact HEAD matches the reviewed source SHA and the applicable QEP selector. An updated branch or remote-tracking ref requires independent review and registration before it can serve as an execution selector.
+
+Use the following templates only for authorized runs. Run one suite at a time. The approved profiles require neither Docker nor a database.
 
 ```sh
 node dist/cli.js plan --suite "$SUITE" --source "$SOURCE_PATH" --sha "$SOURCE_SHA" --json
@@ -89,7 +93,7 @@ Exit 0 means verification succeeded. Read `executionStatus` and `childExitCode` 
 
 ## Collect and verify unit results
 
-The audited adapter accepts standard DGI unit evidence at the current revision and at the historical standard revision `2ef00a81e55e7d150770bfc81abffd96dffdc0b3`. The historical entry applies to evidence verification only.
+The audited adapter accepts standard DGI unit evidence at the accepted INFRA-04.7 execution revision in the table and at the historical standard revision `2ef00a81e55e7d150770bfc81abffd96dffdc0b3`. The historical entry applies to evidence verification only.
 
 CLU reporting requires the reviewed INFRA-04.3.3 merge, `8bda12f627e6234ed122fef29b48bd5ee2e2706d` (CLU PR #17). For a fresh acceptance run, use a clean CLU checkout at this exact revision.
 
