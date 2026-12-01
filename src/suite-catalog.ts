@@ -53,3 +53,13 @@ const catalog: readonly SuiteDefinition[] = Object.freeze([
 export function findSuite(id: string): SuiteDefinition | undefined {
   return catalog.find((suite) => suite.id === id);
 }
+
+export const importSuites = ['dgi-integration', 'dgi-e2e', 'clu-stories', 'clu-visual'] as const;
+export type ImportSuite = typeof importSuites[number];
+export type ReportSuite = SuiteId | ImportSuite;
+
+export function findReportSuite(id: string) {
+  const imported = importSuites.find(suite => suite === id);
+  return imported ? { id: imported, repository: imported.startsWith('dgi-') ?
+    'delivery-geo-intelligence' : '@shaobangzhu/clu-ui' } : findSuite(id);
+}

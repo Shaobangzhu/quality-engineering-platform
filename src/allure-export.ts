@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { types } from 'node:util';
-import { limitsV1, parseResultV1, type ResultContractV1 } from './result-contract-v1.js';
-import { findSuite } from './suite-catalog.js';
+import { limitsV1, parseResultV1, parseWrapperResult, type ReportResult, type ResultContractV1 } from './result-contract-v1.js';
+import { findReportSuite } from './suite-catalog.js';
 
 export type AllureResultFile = Readonly<{ name: string; bytes: Buffer }>;
 export type AllureCaseInput = {
@@ -73,15 +73,16 @@ function executionUuid(executionId: string): string {
 }
 
 /** Convert one Contract v1 object into filename-sorted UTF-8 Allure result files in memory. */
-export function exportAllureResults(result: ResultContractV1, identity: AllureIdentity = 'case'): AllureResultFile[] {
+export function exportAllureResults(result: ReportResult, identity: AllureIdentity = 'case'): AllureResultFile[] {
   // Revalidate a bounded plain-data copy so serialization cannot invoke input getters or toJSON.
   const copy = copyRecord(result, (value, key) => {
     if (key === 'cases') return copyCases(value);
-    if (key === 'counts') return copyRecord(value);
+    if (key === 'counts' || key === 'exitEvidence') return copyRecord(value);
     return copyScalar(value);
   });
-  const contract = parseResultV1(Buffer.from(JSON.stringify(copy)));
-  const suite = findSuite(contract.suiteId);
+  const bytes = Buffer.from(JSON.stringify(copy));
+  const contract = Object.hasOwn(copy, 'exitEvidence') ? parseWrapperResult(bytes) : parseResultV1(bytes);
+  const suite = findReportSuite(contract.suiteId);
   if (!suite) throw new Error('Unsupported Allure export suite.');
   const labels = [
     { name: 'suite', value: suite.id },

@@ -21,13 +21,19 @@ export function dgiSummary(run: ReturnType<typeof readRunSummary>) {
 }
 type Run = ReturnType<typeof dgiSummary>;
 
-function readManifest(bytes: Buffer, run: Run, inventory: Set<string>) {
+type BatchRun = Pick<Run, 'runId' | 'commitSha' | 'start' | 'stop' | 'exitCode' | 'runtimeVersion'> & {
+  suiteId: ResultContractV1['suiteId']; layer: string; execution?: string;
+  ci?: { run: string; branch: string };
+};
+
+export function readManifest(bytes: Buffer, run: BatchRun, inventory: Set<string>) {
   const v = parseStrictJson(bytes, dgiLimits.manifestBytes, 2, limitsV1.cases);
   fields(v, ['schemaVersion', 'commit', 'branch', 'ciRun', 'runtime', 'environment', 'layer', 'execution',
     'dataset', 'testExitCode', 'counts', 'auditedAttachments', 'omittedAttachments', 'files']);
-  check(v.schemaVersion === 1 && v.commit === run.commitSha && v.layer === run.layer && v.execution === 'unit' &&
+  check(v.schemaVersion === 1 && v.commit === run.commitSha && v.layer === run.layer && v.execution === (run.execution ?? 'unit') &&
     v.dataset === dataset && v.testExitCode === run.exitCode && v.runtime === run.runtimeVersion &&
-    v.environment === 'local' && v.ciRun === 'local' && typeof v.branch === 'string' &&
+    v.environment === (run.ci ? 'github-actions' : 'local') && v.ciRun === (run.ci?.run ?? 'local') &&
+    (!run.ci || v.branch === run.ci.branch) && typeof v.branch === 'string' &&
     /^[a-zA-Z0-9_./-]{1,120}$/.test(v.branch), 'manifest provenance');
   check(v.auditedAttachments === 0 && integer(v.omittedAttachments), 'unit attachment policy');
   fields(v.counts, [], [...statuses]);
@@ -39,7 +45,7 @@ function readManifest(bytes: Buffer, run: Run, inventory: Set<string>) {
       typeof digest === 'string' && digest.length === 64 && digestPattern.test(digest), 'manifest file');
     digests.set(name, digest);
   }
-  return { counts: v.counts, digests };
+  return { counts: v.counts, digests, exitCode: v.testExitCode, omittedAttachments: v.omittedAttachments };
 }
 
 function auditedText(value: unknown): value is string {
@@ -49,7 +55,7 @@ function auditedText(value: unknown): value is string {
 const projection = ['name', 'status', 'steps', 'attachments'];
 const timing = ['start', 'stop', 'statusDetails'];
 
-function checkProjection(v: Record<string, unknown>, run: Run): CaseStatus {
+function checkProjection(v: Record<string, unknown>, run: BatchRun): CaseStatus {
   const status = statuses.find(status => status === v.status);
   check(status && auditedText(v.name) && Array.isArray(v.attachments) && !v.attachments.length &&
     Array.isArray(v.steps), 'audited projection');
@@ -73,7 +79,7 @@ function checkProjection(v: Record<string, unknown>, run: Run): CaseStatus {
   return status;
 }
 
-function readCase(bytes: Buffer, name: string, run: Run) {
+export function readCase(bytes: Buffer, name: string, run: BatchRun) {
   const v = parseStrictJson(bytes, dgiLimits.caseBytes, 24, 16);
   fields(v, [...projection, 'start', 'stop', 'uuid', 'fullName', 'historyId', 'labels', 'stage'], ['statusDetails']);
   check(v.uuid === name.slice(0, 64) && typeof v.historyId === 'string' &&
@@ -88,11 +94,11 @@ function readCase(bytes: Buffer, name: string, run: Run) {
       scopes.set(label.name, label.value);
     } else check(['parentSuite', 'suite', 'subSuite', 'framework', 'language', 'package'].includes(label.name), 'case label');
   }
-  check(scopes.get('layer') === run.layer && scopes.get('execution') === 'unit', 'case scope');
+  check(scopes.get('layer') === run.layer && scopes.get('execution') === (run.execution ?? 'unit'), 'case scope');
   const status = checkProjection(v, run);
   check(typeof v.start === 'number' && typeof v.stop === 'number', 'case timing');
   const caseId = createCaseId(run.suiteId, v.historyId);
-  return { caseId, executionId: createExecutionId(run.runId, caseId), status, durationMs: Math.round(v.stop - v.start) };
+  return { nativeName: v.name as string, fullName: v.fullName as string, caseId, executionId: createExecutionId(run.runId, caseId), status, durationMs: Math.round(v.stop - v.start) };
 }
 
 export function collectDgi(storage: Omit<RunStorage, 'verifyInventory'>, run: Run, summaryBytes: number): {
@@ -107,10 +113,10 @@ export function collectDgi(storage: Omit<RunStorage, 'verifyInventory'>, run: Ru
   for (const [name, digest] of manifest.digests) {
     const bytes = batch.readResult(name);
     check(createHash('sha256').update(bytes).digest('hex') === digest, 'file digest');
-    const { durationMs, ...record } = readCase(bytes, name, run);
+    const record = readCase(bytes, name, run);
     check(!durationsMs.has(record.executionId), 'duplicate case identity');
-    durationsMs.set(record.executionId, durationMs);
-    cases.push(record);
+    durationsMs.set(record.executionId, record.durationMs);
+    cases.push({ caseId: record.caseId, executionId: record.executionId, status: record.status });
   }
   cases.sort((a, b) => a.caseId.localeCompare(b.caseId));
   const counts = deriveCounts(cases);

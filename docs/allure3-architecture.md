@@ -1,12 +1,12 @@
 # Centralized Allure 3 architecture
 
-QEP combines explicitly selected, verified Contract v1 runs into one private static Allure 3 report. It uses evidence already collected by the DGI Allure and CLU JUnit adapters. The reporting CLI does not execute source tests.
+QEP combines explicitly selected, verified local runs and CI imports into one private static Allure 3 report. It uses evidence already collected by the DGI Allure and CLU JUnit adapters. The reporting CLI does not execute source tests.
 
 ## Implemented pipeline
 
 ```text
 Explicit QEP run UUIDs
-  → Read-only verification of Summary v0, reporter evidence and Contract v1 pair
+  → Reconstruct local results from Summary v0 and reporter evidence, or CI results from private imports
   → Deterministic report plan and minimal Allure result export
   → Private staging with the pinned Allure 3.33.0 generator and accepted history
   → Reconciliation of rendered cases, counts, inventory and history
@@ -22,6 +22,8 @@ Explicit QEP run UUIDs
 | Publish locally | Rename a complete private directory into `.local/reports/<reportId>/`. The schema-v2 manifest records policy, generator, input run provenance and digests, counts, the history receipt and artifact digests. |
 
 `qe report plan` revalidates the selection and export limits in memory. The report ID is the SHA-256 of the UTF-8 JSON serialization of `["qep-report-v1", [[runId, manifestSha256], ...]]`, with Run IDs sorted. The same selection and evidence yield the same ID. `qe report verify` is read-only. `qe report build` verifies an existing destination before returning `reused`.
+
+An imported selection uses policy `qep-audited-ci-pass-v1`. Each imported row appends its verified receipt SHA-256 to the report ID input tuple and records its exit basis in the manifest. Local rows use the original two-element tuple. Report selection and site verification revalidate retained CI evidence offline. Only hashed case identities, statuses and catalog labels enter the viewer. [CI evidence runbook](allure3-runbook.md#extended-ci-evidence-and-ext2-acceptance)
 
 ## Inventory and history
 

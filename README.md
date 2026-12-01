@@ -113,8 +113,7 @@ The INFRA-04.7.3C consumer evaluation independently verified PASS using the same
 
 ## Local Allure 3 reporting
 
-Select the UUIDs of runs with already collected Contract v1 pairs. Use the same
-selectors for planning, building and verification.
+Select UUIDs from the three locally executable suites (`dgi-backend-unit`, `dgi-frontend-unit`, `clu-unit`) and the four reporting-only suites (`dgi-integration`, `dgi-e2e`, `clu-stories`, `clu-visual`). The reporting-only suites use owner-captured GitHub CI evidence. Import each suite once, then use its returned QEP UUID alongside collected local runs. Plan, build and verify use the same selectors. [Capture, trust boundary and seven-suite acceptance commands](docs/allure3-runbook.md#extended-ci-evidence-and-ext2-acceptance)
 
 ```sh
 node dist/cli.js report plan --run-id "$RUN_A" --run-id "$RUN_B"
