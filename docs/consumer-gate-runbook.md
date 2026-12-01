@@ -2,17 +2,13 @@
 
 Run the read-only checks from an ordinary Ubuntu terminal on the QEP host. Use the QEP development dependencies already installed, Node `22.23.4` from `.nvmrc`, npm `10.9.0` or later, and Git with `clone --revision`. If using nvm, run `cd /home/clu/projects/quality-engineering-platform && nvm use` first.
 
-The INFRA-04.7.3C owner run and independent verification both passed. The recorded execution procedure below is retained for audit. Use the read-only protection checks to verify the accepted report and retained rollback release. [INFRA-04.7 acceptance](acceptance-04.7.md)
+Both consumer frontend phases use DGI `6abac9135a7a164039b42bab501a048b10ec0a82` and CLU `8bda12f627e6234ed122fef29b48bd5ee2e2706d`. The owner accepted this combination for routine consumer evaluations. Review the plan and authorize execution and dependency installation for each evaluation. [Maintenance decision](acceptance-04.8.md)
 
-INFRA-04.7.3C used approved CLU commit `8bda12f627e6234ed122fef29b48bd5ee2e2706d`. The QEP implementation still pins `be48b7f51898f9108b608d03f13077d73a5ea0eb` for both consumer frontend phases. [DGI PR #25](https://github.com/Shaobangzhu/delivery-geo-intelligence/pull/25)
-
-The independent consumer verifier accepts sealed evidence at the accepted INFRA-04.7 DGI revision and at the retained DGI revisions `2ef00a81e55e7d150770bfc81abffd96dffdc0b3` and `29deef59cd840e9bfc0fe98cf51dc72a5aa0b337`. Use the original expected commits and independently retained issuance digest to verify a historical evaluation. [INFRA-04.6 acceptance](acceptance-04.6.md)
+The independent verifier also accepts sealed DGI evidence at `2ef00a81e55e7d150770bfc81abffd96dffdc0b3`, `29deef59cd840e9bfc0fe98cf51dc72a5aa0b337` and `be48b7f51898f9108b608d03f13077d73a5ea0eb`. Use the original selectors and independently retained issuance digest. [Historical evaluations](acceptance-04.7.md#e-historical-consumer-compatibility)
 
 The original CLU checkout had ignored `dist/` output during preparation. The gate rejects this during planning. The procedure checks both original repositories and creates a fresh local CLU checkout at the approved SHA with no pre-existing build output. The original CLU tree and its build output stay in place. If either original path, HEAD or Git status is unexpected, stop and reconcile the input with the owner review before trying again.
 
 ## Plan, verify, authorize and run
-
-**Recorded INFRA-04.7.3C owner procedure.** New real DGI consumer execution at the superseded pin is on operational hold pending separate review, registration and validation of security-patched DGI main `6abac9135a7a164039b42bab501a048b10ec0a82`. Keep the historical example for audit and leave the CLI selectors in place until the reviewed maintenance task updates them. [Security maintenance follow-up](acceptance-04.7.md#n-security-maintenance-follow-up)
 
 For future authorized work, verify the active report before and after execution, including after a failed or blocked gate. Use the exact reviewed QEP commit and owner-approved source checkouts with clean Git state, their approved origins and HEADs matching the full selected SHAs. Review the CLU manifest, lockfile, tests and build inputs. If DGI main has advanced, leave the original checkout at the owner-selected ref and obtain an approved exact source checkout for the reviewed revision. Keep the source identity checks and required QEP registration in force. A verified plan still requires separate owner `RUN` authorization.
 
@@ -24,10 +20,10 @@ set -euo pipefail
 umask 077
 cd /home/clu/projects/quality-engineering-platform
 
-qep_baseline=05ae82e45bc8d1aabc93dcde2bcb7216bf5b123b
-dgi_sha=be48b7f51898f9108b608d03f13077d73a5ea0eb
+qep_baseline=a703b830dc1f4073a104974cb3b2a9e4c09370fe
+dgi_sha=6abac9135a7a164039b42bab501a048b10ec0a82
 clu_sha=8bda12f627e6234ed122fef29b48bd5ee2e2706d
-dgi_original=/home/clu/projects/delivery-geo-intelligence
+read -r -p 'Absolute path of the approved clean DGI checkout: ' dgi_original </dev/tty
 clu_original=/home/clu/projects/react-clu-component-lib
 clu_origin=https://github.com/Shaobangzhu/react-clu-component-lib.git
 
@@ -79,7 +75,7 @@ source_snapshot() {
 }
 
 mkdir -p -m 700 .local
-evidence=$(mktemp -d "$PWD/.local/acceptance-04.6.5.XXXXXXXX")
+evidence=$(mktemp -d "$PWD/.local/consumer-acceptance.XXXXXXXX")
 printf 'Private owner evidence directory %s\n' "$evidence"
 printf '%s\n' "$qep_sha" > "$evidence/qep-head.txt"
 source_snapshot "$clu_original" "$clu_sha" > "$evidence/clu-original.before"
@@ -286,6 +282,7 @@ BASH
 | Status | Required evidence |
 | --- | --- |
 | Synthetic validation PASS | Build, typecheck, lint, standard QEP suite and the QEP-only consumer fixtures pass. |
+| INFRA-04.8 maintenance evaluation PASS | Evaluation `fc81e3d5-9d9b-44b3-955b-151114d67442` verified at the patched DGI revision. CLU passed 83 tests, and the published and candidate phases matched on all 257 cases. [Issuance digest and decision](acceptance-04.8.md#patched-real-source-acceptance) |
 | INFRA-04.7.3C real-source integration PASS | Evaluation `66ddb77d-837c-4d99-b974-25fc4fb028af` recorded run exit `0`, independent verifier exit `0`, `verified: true`, a `PASS` decision, all three passing phases, matching audited DGI cases and preserved source and hosting evidence. |
 
 If a run produces valid evidence with `FAIL` or `BLOCKED`, keep the evaluation and record its decision and reason. Report any source or hosting discrepancy with the associated verification output. Stop on unsafe cleanup and retain the lock and scratch directory for inspection before retrying. [Evidence contract](infra-04.6.4-consumer-evidence.md) · [Acceptance preparation](acceptance-04.6.md)

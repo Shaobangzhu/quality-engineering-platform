@@ -6,7 +6,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, re
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { historicalInfra046DgiSha, historicalStandardDgiSha, reviewedConsumerDgiSha } from '../dist/suite-catalog.js';
+import { historicalInfra046DgiSha, historicalInfra047DgiSha, historicalStandardDgiSha, reviewedConsumerDgiSha } from '../dist/suite-catalog.js';
 import { files, integrity, manifest, tar } from './fixtures/clu-archive.js';
 import { assertRejected, fixture, snapshot } from './git-fixture.js';
 
@@ -576,7 +576,7 @@ test('verifies sealed evidence offline and rejects tampering or inconsistent res
     reseal(manifest, report.summaryPath);
     return hash(readFileSync(manifestPath));
   }
-  for (const sha of [historicalStandardDgiSha, historicalInfra046DgiSha, reviewedConsumerDgiSha]) {
+  for (const sha of [historicalStandardDgiSha, historicalInfra046DgiSha, historicalInfra047DgiSha, reviewedConsumerDgiSha]) {
     const sealed = { ...report, manifestSha256: resealAtDgiSha(sha) };
     assert.equal(verified(rig, sealed, '--dgi-sha', sha,
       '--manifest-sha256', sealed.manifestSha256).record.commits.dgi, sha);
