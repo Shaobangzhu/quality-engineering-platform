@@ -1,6 +1,6 @@
 # INFRA-04.7 — Legacy Allure and Cloudflare Publication Retirement
 
-**Technical retirement acceptance PASS.** Documentation closure is pending owner merge and post-merge verification.
+**Technical retirement acceptance PASS.** Documentation closure passed on December 1, 2026. [PR #34](https://github.com/Shaobangzhu/quality-engineering-platform/pull/34) · [Post-merge CI](https://github.com/Shaobangzhu/quality-engineering-platform/actions/runs/46590238910)
 
 ## A. Objective and final architecture
 
@@ -117,6 +117,8 @@ The retained 529-case release remains eligible for activation. A read-only plan 
 
 ## N. Security maintenance follow-up
 
+**Closed in INFRA-04.8.** The hold and checklist below record the 04.7 decision. The owner subsequently accepted the patched revision for routine authorized execution. [Maintenance acceptance](acceptance-04.8.md)
+
 The accepted QEP execution pin, DGI `be48b7f51898f9108b608d03f13077d73a5ea0eb`, contains React Router `7.18.4`, which falls within the affected dependency ranges of both advisories. GHSA-2rq8-3rm6-2w8f applies under specific server-side routing conditions in Framework or certain RSC modes. GHSA-qhgm-jj2j-75wj applies in Framework mode when the affected decoder processes attacker-influenced data. The reviewed DGI entry point uses declarative `BrowserRouter`. Application-level exploitability has not been established for DGI. [GHSA-2rq8-3rm6-2w8f](https://github.com/advisories/GHSA-2rq8-3rm6-2w8f) · [GHSA-qhgm-jj2j-75wj](https://github.com/advisories/GHSA-qhgm-jj2j-75wj)
 
 DGI PR #26 combined documentation cleanup with a targeted React Router security update. The patched DGI main revision `6abac9135a7a164039b42bab501a048b10ec0a82` resolves both `react-router` and `react-router-dom` to `7.18.5` and passed all 12 hosted DGI CI jobs. QEP registration and real-source validation of that revision are pending. [DGI PR #26](https://github.com/Shaobangzhu/delivery-geo-intelligence/pull/26) · [DGI PR #26 post-merge CI](https://github.com/Shaobangzhu/delivery-geo-intelligence/actions/runs/46585637594)
@@ -147,6 +149,6 @@ Complete these steps in a separately reviewed security maintenance task before l
 | INFRA-04.7.5 | PASS |
 | INFRA-04.7.6 | Owner confirmed complete |
 | Technical retirement | PASS |
-| Documentation closure (INFRA-04.7.7C) | Pending owner merge and post-merge verification |
+| Documentation closure (INFRA-04.7.7C) | Merged at `a703b830dc1f4073a104974cb3b2a9e4c09370fe`, post-merge `validate` passed |
 
 The security maintenance follow-up is separate from the completed technical retirement acceptance.

@@ -67,7 +67,7 @@ node dist/cli.js help
 
 Supply a reviewed checkout path and full SHA. Planning leaves the source and run storage untouched.
 
-INFRA-04.7.3C accepted both standard DGI unit suites at `be48b7f51898f9108b608d03f13077d73a5ea0eb`, the merge of DGI PR #25. This is still the QEP execution pin. DGI main advanced to `6abac9135a7a164039b42bab501a048b10ec0a82` with the React Router and React Router DOM 7.18.5 security patch. Its QEP registration and acceptance are pending. New real DGI execution at the old pin is on operational hold, and previously reviewed evidence remains verifiable. [DGI PR #26](https://github.com/Shaobangzhu/delivery-geo-intelligence/pull/26) · [Runbook](docs/runbook.md)
+QEP pins DGI `6abac9135a7a164039b42bab501a048b10ec0a82` for both standard unit suites and the CLU consumer gate. The owner accepted this revision for routine, explicitly authorized runs. Previously accepted evidence remains verifiable at its original SHA. [Maintenance decision](docs/acceptance-04.8.md) · [Runbook](docs/runbook.md)
 
 ```sh
 node dist/cli.js plan --suite clu-unit --source "$SOURCE_PATH" --sha "$SOURCE_SHA" --json
@@ -107,7 +107,7 @@ Add `--install-deps` with separate approval to run `npm ci --ignore-scripts --in
 
 ### Sequential consumer gate
 
-Use `qe consumer plan` with both source paths and full SHAs to preview the CLU build and the DGI baseline and candidate checks. For an authorized evaluation, `qe consumer run --execute --install-deps` uses the same selectors and retains the comparison. The operational hold also applies to new real DGI consumer evaluations. [Consumer CLI contract and evidence](docs/infra-04.6.3-consumer-gate.md)
+Use `qe consumer plan` with both source paths and full SHAs to preview the CLU build and the DGI baseline and candidate checks. For an authorized evaluation, `qe consumer run --execute --install-deps` uses the same selectors and retains the comparison. [Consumer CLI contract and evidence](docs/infra-04.6.3-consumer-gate.md)
 
 The INFRA-04.7.3C consumer evaluation independently verified PASS using the same accepted DGI revision in both frontend phases and CLU `8bda12f627e6234ed122fef29b48bd5ee2e2706d`. Sealed evaluations at previously reviewed DGI commits remain independently verifiable. [Consumer gate runbook](docs/consumer-gate-runbook.md)
 
@@ -152,6 +152,6 @@ QEP uses local, disposable Git checkouts and a sanitized child environment. The 
 
 **INFRA-04.6 — Cross-repository consumer testing — Full Acceptance PASS.** The verified Step C evaluation confirmed that the DGI baseline and retained CLU candidate both passed frontend typecheck, the quality build and the same 257 audited tests at the reviewed revisions. [Full Acceptance](docs/acceptance-04.6.md)
 
-**INFRA-04.7 — Legacy Allure and Cloudflare publication retirement — Technical acceptance PASS.** DGI produces audited raw Allure evidence and JUnit and keeps hosted CI independent. QEP verifies and normalizes selected evidence, generates unified Allure 3 reports, retains accepted history, and promotes verified immutable releases to read-only loopback Nginx hosting. The accepted report has 511 passing cases (171 DGI backend, 257 DGI frontend, 83 CLU). The owner confirmed retirement of the legacy external publication resources. Documentation closure is pending owner merge and post-merge verification. [Final acceptance](docs/acceptance-04.7.md)
+**INFRA-04.7 — Legacy Allure and Cloudflare publication retirement — Technical acceptance PASS.** DGI produces audited raw Allure evidence and JUnit and keeps hosted CI independent. QEP verifies and normalizes selected evidence, generates unified Allure 3 reports, retains accepted history, and promotes verified immutable releases to read-only loopback Nginx hosting. The accepted report has 511 passing cases (171 DGI backend, 257 DGI frontend, 83 CLU). The owner confirmed retirement of the legacy external publication resources. PR #34 merged and post-merge CI passed. [Final acceptance](docs/acceptance-04.7.md)
 
-Future work includes INFRA-04.8 branch protection.
+**INFRA-04.8 — Final quality gates and closure.** The patched DGI suites passed 171 backend and 257 frontend cases. The consumer gate verified 83 CLU tests and 257 matching cases in each DGI phase. The owner confirmed database and Nginx continuity and accepted the security maintenance result. The single final PR is ready for merge subject to the owner-managed GitHub settings and PR check. [Final review](docs/acceptance-04.8.md)
