@@ -1,6 +1,8 @@
 # QEP extended test evidence acceptance
 
-**Status: READY FOR FINAL MERGE.** The seven inputs, 763-case private report, independent report verification, byte-preserving reuse, browser acceptance, historical protection checks and clean-install CI workflow passed.
+> **Milestone update — December 1, 2026:** [PR #36](https://github.com/Shaobangzhu/quality-engineering-platform/pull/36) merged, and the owner confirmed version 1 complete. The [portfolio evidence page](portfolio-evidence.md) records the later owner-provided 763-case screenshot. The acceptance capture below preserves its original pre-merge and pre-promotion observations, including the 511-case release that was active during those checks.
+
+**Historical pre-merge status: READY FOR FINAL MERGE.** The seven inputs, 763-case private report, independent report verification, byte-preserving reuse, browser acceptance, historical protection checks and clean-install CI workflow passed.
 
 ## A. Existing unit evidence
 

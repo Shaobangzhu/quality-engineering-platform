@@ -45,6 +45,6 @@ QEP exports opaque case names and IDs, statuses and catalog suite and repository
 
 The QEP account, filesystem and installed generator are trusted. Keep `.local/runs` and `.local/reports` private. The manifest provides integrity checks over the selected inputs and report using local SHA-256 digests. [QEP security boundaries](security-boundaries.md)
 
-## Future work
+## Hosting and scope
 
-INFRA-04.5 covers report hosting. Nginx configuration, public publishing, external storage and automatic retention are outside this implementation. Formal INFRA-04.4 acceptance requires owner-generated evidence and independent verification of the real report. [Acceptance preparation](acceptance-04.4.md)
+Report generation ends with the verified private report. [Site promotion and local Nginx hosting](hosting-04.5-runbook.md) are implemented in the separate INFRA-04.5 layer. Interactive access uses loopback and Remote-SSH forwarding. Public hosting, external storage and automatic retention remain outside version 1. [Reporting acceptance](acceptance-04.4.md) · [Seven-suite portfolio evidence](portfolio-evidence.md)

@@ -1,6 +1,8 @@
 # INFRA-04.8 final acceptance
 
-**READY FOR FINAL MERGE**, subject to the owner-managed GitHub settings and the final PR check. The owner accepted the verified security maintenance results for DGI `6abac9135a7a164039b42bab501a048b10ec0a82` and confirmed the outstanding Docker checks. The operational hold is lifted for the two standard DGI unit suites and the CLU-to-DGI consumer gate at their registered revisions. Each execution and dependency install still requires the usual authorization.
+> **Milestone update — December 1, 2026:** The owner confirmed version 1 complete with all implementation branches merged. The current [portfolio evidence page](portfolio-evidence.md) links the completed milestone and the later seven-suite report. This document retains the original final-review observations and owner closure instructions as historical evidence.
+
+**Historical pre-merge status: READY FOR FINAL MERGE**, subject to the owner-managed GitHub settings and the final PR check at that review. The owner accepted the verified security maintenance results for DGI `6abac9135a7a164039b42bab501a048b10ec0a82` and confirmed the outstanding Docker checks. The operational hold is lifted for the two standard DGI unit suites and the CLU-to-DGI consumer gate at their registered revisions. Each execution and dependency install still requires the usual authorization.
 
 ## Milestone matrix
 
