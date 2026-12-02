@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { isRecord } from './metadata.js';
 import { sha256 } from './result-contract-v1.js';
 import { parseStrictJson } from './strict-json.js';
-import type { ImportSuite } from './suite-catalog.js';
+import { historicalInfra048DgiSha, type ImportSuite } from './suite-catalog.js';
 
 export function requireCI(condition: unknown, field: string): asserts condition {
   if (!condition) throw new Error('Invalid CI evidence: ' + field);
@@ -30,25 +30,39 @@ function metadata(files: InputFiles, name: string) {
 }
 
 const dgi = { folder: 'dgi', repository: 'Shaobangzhu/delivery-geo-intelligence', repositoryId: 1382193962,
-  sha: '6abac9135a7a164039b42bab501a048b10ec0a82', branch: 'main', workflowId: 394385587, workflow: 'CI', runId: 46585637594,
-  gateId: 142432243435, gateStep: [2, 'Require every blocking stage'] } as const;
+  branch: 'main', workflowId: 394385587, workflow: 'CI', gateStep: [2, 'Require every blocking stage'] } as const;
+const currentDgi = { ...dgi, sha: '797f9f00fd31b88aba5415728123791045d528ec', runId: 46823313592,
+  gateId: 143264601834 } as const;
+const historicalDgi = { ...dgi, sha: historicalInfra048DgiSha, runId: 46585637594, gateId: 142432243435 } as const;
+const integration = { job: 'MongoDB integration tests', step: 8,
+  steps: ['Run blocking integration checks', 'Verify JUnit evidence', 'Upload synthetic diagnostics', 'Upload audited Allure results'] } as const;
+const e2e = { job: 'E2E smoke (Chromium)', step: 10,
+  steps: ['Run blocking E2E smoke tests', 'Verify JUnit evidence', 'Upload synthetic E2E diagnostics', 'Upload audited Allure results'] } as const;
 const clu = { folder: 'clu', repository: 'Shaobangzhu/react-clu-component-lib', repositoryId: 908494056,
   sha: '8bda12f627e6234ed122fef29b48bd5ee2e2706d', branch: 'master', workflowId: 412394651, workflow: 'CLU CI', runId: 45527591508,
   gateId: 138915258844, gateStep: [4, 'Require every mandatory stage, including blocked/cancelled results'] } as const;
 const cluUploads = ['Run node scripts/prepare-artifacts.mjs', 'Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'];
 // Source SHA + workflow path pin the reviewed commands and failure propagation.
 export const profiles = {
-  'dgi-integration': { ...dgi, jobId: 142430737087, job: 'MongoDB integration tests', step: 8,
-    steps: ['Run blocking integration checks', 'Verify JUnit evidence', 'Upload synthetic diagnostics', 'Upload audited Allure results'],
-    artifacts: [[15456553834, 'allure-integration'], [15456404233, 'integration']] },
-  'dgi-e2e': { ...dgi, jobId: 142431359082, job: 'E2E smoke (Chromium)', step: 10,
-    steps: ['Run blocking E2E smoke tests', 'Verify JUnit evidence', 'Upload synthetic E2E diagnostics', 'Upload audited Allure results'],
-    artifacts: [[15456738909, 'allure-e2e'], [15457212922, 'e2e-chromium']] },
+  'dgi-integration': { ...currentDgi, ...integration, jobId: 143262113598,
+    artifacts: [[15576971078, 'allure-integration'], [15576862363, 'integration']] },
+  'dgi-e2e': { ...currentDgi, ...e2e, jobId: 143262474443,
+    artifacts: [[15577301348, 'allure-e2e'], [15577141575, 'e2e-chromium']] },
   'clu-stories': { ...clu, jobId: 138914664730, job: 'Component interactions and a11y', step: 4,
     steps: ['Run pinned browser component suite', ...cluUploads], artifacts: [[14982937262, 'clu-component-a11y']] },
   'clu-visual': { ...clu, jobId: 138914664548, job: 'Chromium visual and keyboard', step: 4,
     steps: ['Compare reviewed goldens (never update)', ...cluUploads], artifacts: [[14983666485, 'clu-visual-diffs']] },
 } as const satisfies Record<ImportSuite, unknown>;
+
+// Previously issued UUIDs must still verify against the original capture.
+export const historicalDgiProfiles = {
+  'dgi-integration': { ...historicalDgi, ...integration, jobId: 142430737087,
+    artifacts: [[15456553834, 'allure-integration'], [15456404233, 'integration']] },
+  'dgi-e2e': { ...historicalDgi, ...e2e, jobId: 142431359082,
+    artifacts: [[15456738909, 'allure-e2e'], [15457212922, 'e2e-chromium']] },
+} as const;
+
+export type CiProfile = typeof profiles[ImportSuite] | typeof historicalDgiProfiles[keyof typeof historicalDgiProfiles];
 
 function unique(records: unknown[], id: number, name: string, idKey = 'id') {
   const matches = records.map(object).filter(row => row[idKey] === id || row.name === name);
@@ -60,8 +74,7 @@ function successful(row: Record<string, unknown>) {
   requireCI(row.status === 'completed' && row.conclusion === 'success', 'required CI outcome');
 }
 
-export function provenance(suite: ImportSuite, files: InputFiles) {
-  const p = profiles[suite];
+export function provenance(p: CiProfile, files: InputFiles) {
   const r = metadata(files, 'run.json');
   const path = '.github/workflows/ci.yml';
   const api = 'https://api.github.com/repos/' + p.repository;

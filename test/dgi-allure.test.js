@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createCaseId, createManifestV1, verifyManifestV1 } from '../dist/result-contract-v1.js';
-import { historicalInfra046DgiSha, historicalInfra047DgiSha, historicalStandardDgiSha, reviewedConsumerDgiSha,
+import { historicalInfra046DgiSha, historicalInfra047DgiSha, historicalInfra048DgiSha, historicalStandardDgiSha, reviewedConsumerDgiSha,
   reviewedStandardDgiSha } from '../dist/suite-catalog.js';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -154,7 +154,7 @@ test('requires matching Summary v0 identity, approved revision, test phase and o
 test('standard Allure evidence accepts the historical standard and current DGI SHAs', () => {
   for (const layer of ['backend', 'frontend']) {
     const f = fixture(layer);
-    for (const sha of [historicalStandardDgiSha, historicalInfra047DgiSha, reviewedStandardDgiSha]) {
+    for (const sha of [historicalStandardDgiSha, historicalInfra047DgiSha, historicalInfra048DgiSha, reviewedStandardDgiSha]) {
       writeJson(f.summaryPath, { ...f.summary, commitSha: sha });
       writeJson(f.manifestPath, { ...f.manifest, commit: sha });
       assert.equal(success(f).sourceCommit, sha);

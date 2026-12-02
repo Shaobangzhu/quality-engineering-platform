@@ -26,11 +26,11 @@ Set `SUITE` to a catalog ID, `SOURCE_PATH` to the approved checkout's absolute p
 
 | Suite ID | Catalog command | Source and revision | Evidence format |
 | --- | --- | --- | --- |
-| `dgi-backend-unit` | `npm run test:backend:unit` | `delivery-geo-intelligence`, `6abac9135a7a164039b42bab501a048b10ec0a82` | `node-spec` |
-| `dgi-frontend-unit` | `npm run test:frontend` | `delivery-geo-intelligence`, `6abac9135a7a164039b42bab501a048b10ec0a82` | `dgi-frontend-allure` |
+| `dgi-backend-unit` | `npm run test:backend:unit` | `delivery-geo-intelligence`, `797f9f00fd31b88aba5415728123791045d528ec` | `node-spec` |
+| `dgi-frontend-unit` | `npm run test:frontend` | `delivery-geo-intelligence`, `797f9f00fd31b88aba5415728123791045d528ec` | `dgi-frontend-allure` |
 | `clu-unit` | `npm test` | `react-clu-component-lib` (`@shaobangzhu/clu-ui`), `8bda12f627e6234ed122fef29b48bd5ee2e2706d` | `standard` |
 
-The owner accepted the patched DGI revision and lifted the maintenance hold for both standard unit suites. Plan and authorize each run at the exact revision in the table. [Maintenance decision](acceptance-04.8.md)
+Plan and authorize each standard unit run at the exact revision in the table. The consumer gate uses its separately reviewed source pair. [Consumer gate runbook](consumer-gate-runbook.md)
 
 If the original checkout has advanced, leave it at the owner-selected ref. For a future authorized run, select an owner-approved clean checkout whose exact HEAD matches the reviewed source SHA and the applicable QEP selector. An updated branch or remote-tracking ref requires independent review and registration before it can serve as an execution selector.
 
@@ -91,7 +91,7 @@ Exit 0 means verification succeeded. Read `executionStatus` and `childExitCode` 
 
 ## Collect and verify unit results
 
-The audited adapter accepts standard DGI unit evidence at the current pin and at the historical standard revisions `2ef00a81e55e7d150770bfc81abffd96dffdc0b3` and `be48b7f51898f9108b608d03f13077d73a5ea0eb`.
+The audited adapter accepts standard DGI unit evidence at the current pin and at the historical standard revisions `2ef00a81e55e7d150770bfc81abffd96dffdc0b3`, `be48b7f51898f9108b608d03f13077d73a5ea0eb` and `6abac9135a7a164039b42bab501a048b10ec0a82`.
 
 CLU reporting requires the reviewed INFRA-04.3.3 merge, `8bda12f627e6234ed122fef29b48bd5ee2e2706d` (CLU PR #17). For a fresh acceptance run, use a clean CLU checkout at this exact revision.
 
