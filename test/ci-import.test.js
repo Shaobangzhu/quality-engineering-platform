@@ -15,19 +15,23 @@ const suite = 'clu-visual';
 const id = randomUUID();
 
 test('DGI verifies each CI capture only against its own exact registration', () => {
+  const captures = [
+    [46835425459, '2dcfb67f4e6ba3fcd69d9137fdfa6e06e8fc5e26'],
+    [46823313592, '797f9f00fd31b88aba5415728123791045d528ec'],
+    [46585637594, '6abac9135a7a164039b42bab501a048b10ec0a82'],
+  ];
   for (const suite of ['dgi-integration', 'dgi-e2e']) {
-    const active = profiles[suite];
-    const historical = historicalDgiProfiles[suite];
-    const fresh = syntheticBundle(suite);
-    const retained = syntheticBundle(suite, undefined, historical);
-    const current = normalize(suite, id, fresh);
-    const previous = normalize(suite, id, retained, historical);
-    assert.equal(current.ci.githubRunId, 46823313592);
-    assert.equal(current.result.sourceCommit, '797f9f00fd31b88aba5415728123791045d528ec');
-    assert.equal(previous.ci.githubRunId, 46585637594);
-    assert.equal(previous.result.sourceCommit, '6abac9135a7a164039b42bab501a048b10ec0a82');
-    assert.throws(() => provenance(active, retained), /workflow/);
-    assert.throws(() => provenance(historical, fresh), /workflow/);
+    const registrations = [profiles[suite], ...Object.values(historicalDgiProfiles).map(group => group[suite])];
+    for (const [githubRunId, sha] of captures) {
+      const profile = historicalDgiProfiles[githubRunId]?.[suite] ?? profiles[suite];
+      const inputs = syntheticBundle(suite, undefined, profile);
+      const { ci, result } = normalize(suite, id, inputs, profile);
+      assert.equal(ci.githubRunId, githubRunId);
+      assert.equal(result.sourceCommit, sha);
+      for (const other of registrations.filter(row => row !== profile)) {
+        assert.throws(() => provenance(other, inputs), /workflow/);
+      }
+    }
   }
 });
 

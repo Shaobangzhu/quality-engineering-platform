@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { reviewedStandardDgiSha } from '../dist/suite-catalog.js';
 import { assertRejected, clu, dgi, fixture, snapshot } from './git-fixture.js';
 
 test('DGI JSON plans expose fixed commands and locations without modifying the source or workspace', (t) => {
@@ -57,7 +58,9 @@ test('rejects unknown suites, invalid SHAs, and HEAD mismatches', (t) => {
   const { plan } = fixture(t);
   assertRejected(plan({ suite: 'custom' }), /Unknown suite/);
   assertRejected(plan({ commit: 'z'.repeat(40) }), /40 hexadecimal characters/);
-  assertRejected(plan({ commit: '0'.repeat(40) }), /HEAD does not match/);
+  for (const suite of ['dgi-backend-unit', 'dgi-frontend-unit']) {
+    assertRejected(plan({ suite, commit: reviewedStandardDgiSha }), /HEAD does not match/);
+  }
 });
 
 test('rejects missing, relative, non-directory, and non-root paths', (t) => {
@@ -71,7 +74,9 @@ test('rejects missing, relative, non-directory, and non-root paths', (t) => {
 
 test('rejects wrong repository identities and missing npm scripts', (t) => {
   const wrong = fixture(t, clu);
-  assertRejected(wrong.plan(), /name must be "delivery-geo-intelligence"/);
+  for (const suite of ['dgi-backend-unit', 'dgi-frontend-unit']) {
+    assertRejected(wrong.plan({ suite }), /name must be "delivery-geo-intelligence"/);
+  }
   const missing = fixture(t, { ...dgi, scripts: { 'test:frontend': 'exit 99' } });
   assertRejected(missing.plan(), /must define the npm script "test:backend:unit"/);
 });

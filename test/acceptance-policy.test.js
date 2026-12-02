@@ -6,8 +6,8 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { checkInstall, verifyDependencies } from '../dist/install-policy.js';
 import { inspectDgiChain } from '../dist/run-policy.js';
-import { findSuite, historicalInfra046DgiSha, historicalInfra047DgiSha, historicalInfra048DgiSha, historicalStandardDgiSha, reviewedConsumerDgiSha,
-  reviewedStandardDgiSha } from '../dist/suite-catalog.js';
+import { findSuite, historicalAiV1DgiSha, historicalInfra046DgiSha, historicalInfra047DgiSha, historicalInfra048DgiSha,
+  historicalStandardDgiSha, reviewedConsumerDgiSha, reviewedStandardDgiSha } from '../dist/suite-catalog.js';
 import { TestEvidence } from '../dist/test-evidence.js';
 import { approvedNpmrc } from '../dist/workspace-tree.js';
 
@@ -71,11 +71,11 @@ test('only the approved DGI SHA and exact workspace command chains are eligible'
   json(root, 'frontend/package.json', frontend);
   const backendSuite = findSuite('dgi-backend-unit');
   const frontendSuite = findSuite('dgi-frontend-unit');
-  assert.equal(reviewedStandardDgiSha, '797f9f00fd31b88aba5415728123791045d528ec');
+  assert.equal(reviewedStandardDgiSha, '2dcfb67f4e6ba3fcd69d9137fdfa6e06e8fc5e26');
   assert.equal(inspectDgiChain(root, reviewedStandardDgiSha, backendSuite, dgi).format, 'node-spec');
   assert.equal(inspectDgiChain(root, reviewedStandardDgiSha, frontendSuite, dgi).toolWorkspace, 'frontend');
   for (const sha of [historicalStandardDgiSha, historicalInfra046DgiSha, historicalInfra047DgiSha, historicalInfra048DgiSha,
-    '0'.repeat(40)]) {
+    historicalAiV1DgiSha, '0'.repeat(40)]) {
     assert.throws(() => inspectDgiChain(root, sha, backendSuite, dgi), /unsupported-profile/);
     assert.throws(() => inspectDgiChain(root, sha, frontendSuite, dgi), /unsupported-profile/);
   }
@@ -101,8 +101,8 @@ test('consumer command review accepts only the new reviewed DGI frontend profile
   const suite = findSuite('dgi-frontend-unit');
   assert.equal(reviewedConsumerDgiSha, '6abac9135a7a164039b42bab501a048b10ec0a82');
   assert.equal(inspectDgiChain(root, reviewedConsumerDgiSha, suite, dgi, 'consumer').format, 'dgi-frontend-allure');
-  for (const sha of [historicalStandardDgiSha, historicalInfra046DgiSha, historicalInfra047DgiSha, reviewedStandardDgiSha,
-    '0'.repeat(40)]) {
+  for (const sha of [historicalStandardDgiSha, historicalInfra046DgiSha, historicalInfra047DgiSha, historicalAiV1DgiSha,
+    reviewedStandardDgiSha, '0'.repeat(40)]) {
     assert.throws(() => inspectDgiChain(root, sha, suite, dgi, 'consumer'), /unsupported-profile/);
   }
   assert.throws(() => inspectDgiChain(root, reviewedConsumerDgiSha, findSuite('dgi-backend-unit'), dgi, 'consumer'),

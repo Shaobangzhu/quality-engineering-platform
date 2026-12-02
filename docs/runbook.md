@@ -26,8 +26,8 @@ Set `SUITE` to a catalog ID, `SOURCE_PATH` to the approved checkout's absolute p
 
 | Suite ID | Catalog command | Source and revision | Evidence format |
 | --- | --- | --- | --- |
-| `dgi-backend-unit` | `npm run test:backend:unit` | `delivery-geo-intelligence`, `797f9f00fd31b88aba5415728123791045d528ec` | `node-spec` |
-| `dgi-frontend-unit` | `npm run test:frontend` | `delivery-geo-intelligence`, `797f9f00fd31b88aba5415728123791045d528ec` | `dgi-frontend-allure` |
+| `dgi-backend-unit` | `npm run test:backend:unit` | `delivery-geo-intelligence`, `2dcfb67f4e6ba3fcd69d9137fdfa6e06e8fc5e26` | `node-spec` |
+| `dgi-frontend-unit` | `npm run test:frontend` | `delivery-geo-intelligence`, `2dcfb67f4e6ba3fcd69d9137fdfa6e06e8fc5e26` | `dgi-frontend-allure` |
 | `clu-unit` | `npm test` | `react-clu-component-lib` (`@shaobangzhu/clu-ui`), `8bda12f627e6234ed122fef29b48bd5ee2e2706d` | `standard` |
 
 Plan and authorize each standard unit run at the exact revision in the table. The consumer gate uses its separately reviewed source pair. [Consumer gate runbook](consumer-gate-runbook.md)
@@ -91,7 +91,7 @@ Exit 0 means verification succeeded. Read `executionStatus` and `childExitCode` 
 
 ## Collect and verify unit results
 
-The audited adapter accepts standard DGI unit evidence at the current pin and at the historical standard revisions `2ef00a81e55e7d150770bfc81abffd96dffdc0b3`, `be48b7f51898f9108b608d03f13077d73a5ea0eb` and `6abac9135a7a164039b42bab501a048b10ec0a82`.
+The audited adapter accepts standard DGI unit evidence at the current pin and at the historical standard revisions `2ef00a81e55e7d150770bfc81abffd96dffdc0b3`, `be48b7f51898f9108b608d03f13077d73a5ea0eb`, `6abac9135a7a164039b42bab501a048b10ec0a82` and `797f9f00fd31b88aba5415728123791045d528ec`. The historical pins apply only to evidence verification. Fresh standard DGI unit execution requires the exact active pin from the suite table.
 
 CLU reporting requires the reviewed INFRA-04.3.3 merge, `8bda12f627e6234ed122fef29b48bd5ee2e2706d` (CLU PR #17). For a fresh acceptance run, use a clean CLU checkout at this exact revision.
 

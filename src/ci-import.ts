@@ -7,19 +7,22 @@ import { historicalDgiProfiles, profiles, requireCI, type CiProfile, type InputF
 import { normalize } from './ci-results.js';
 import { createManifestV1, sha256, validRunId } from './result-contract-v1.js';
 import { entries, fdPath, localRoot, requirePrivateDirectory, withLocalStorage, type LocalStorage } from './run-storage.js';
-import { importSuites } from './suite-catalog.js';
+import { importSuites, type ImportSuite } from './suite-catalog.js';
 
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value) + '\n');
 const exists = (parent: number, name: string) => !!lstatSync(join(fdPath(parent), name), { throwIfNoEntry: false });
 
-const activeRegistrations = importSuites.map(suite => {
-  const profile = profiles[suite];
-  return { suite, profile, key: profile.folder === 'dgi' ? `${suite}-${profile.runId}` : suite };
-});
+function registration(suite: ImportSuite, profile: CiProfile) {
+  // The first DGI imports were issued before DGI storage keys included the CI run ID.
+  const key = profile.folder === 'dgi' && profile.runId !== 46585637594 ? `${suite}-${profile.runId}` : suite;
+  return { suite, profile, key };
+}
+
+const activeRegistrations = importSuites.map(suite => registration(suite, profiles[suite]));
 const historicalSuites = ['dgi-integration', 'dgi-e2e'] as const;
-const registrations = [...activeRegistrations, ...historicalSuites.map(suite =>
-  ({ suite, profile: historicalDgiProfiles[suite], key: suite }))];
-type Registration = typeof registrations[number];
+const registrations = [...activeRegistrations, ...Object.values(historicalDgiProfiles).flatMap(group =>
+  historicalSuites.map(suite => registration(suite, group[suite])))];
+type Registration = ReturnType<typeof registration>;
 
 function readInputs(storage: LocalStorage, directory: number, profile: CiProfile) {
   const inputs: InputFiles = new Map();
