@@ -164,12 +164,14 @@ The owner captures original artifact ZIP bytes and GitHub API response bodies be
 
 | Suite | Reviewed push run, attempt 1 | Artifact IDs and names |
 | --- | --- | --- |
-| `dgi-integration` | DGI `46823313592` on `main` | `15576971078` allure-integration, `15576862363` integration |
-| `dgi-e2e` | DGI `46823313592` on `main` | `15577301348` allure-e2e, `15577141575` e2e-chromium |
+| `dgi-integration` | DGI `46835425459` on `main` | `15582775135` allure-integration, `15581494945` integration |
+| `dgi-e2e` | DGI `46835425459` on `main` | `15582182809` allure-e2e, `15582660587` e2e-chromium |
 | `clu-stories` | CLU `45527591508` on `master` | `14982937262` clu-component-a11y |
 | `clu-visual` | CLU `45527591508` on `master` | `14983666485` clu-visual-diffs |
 
-DGI at `797f9f00fd31b88aba5415728123791045d528ec` runs `npm run test:backend:integration` and `npm run test:e2e` through blocking pipelines with `pipefail`. Its manifests record the actual test exit. Integration includes the API and database cases. Node JUnit represents executed parent tests as suites. QEP reconciles their names and the leaf testcase inventory with audited native identities. E2E requires agreement across Chromium JUnit, Playwright JSON and the audited Allure batch. Its reviewed PASS profile admits a single passed attempt per logical case. Counts come from verified case records.
+DGI at `2dcfb67f4e6ba3fcd69d9137fdfa6e06e8fc5e26` runs `npm run test:backend:integration` and `npm run test:e2e` through blocking pipelines with `pipefail`. The reviewed `CI` workflow (`394385587`, `.github/workflows/ci.yml`) passed all 12 jobs on attempt 1. The importer verifies integration job `143302547161` step 8, Chromium E2E job `143303123513` step 10, and Quality gate job `143304271310` step 2. [DGI main push](https://github.com/Shaobangzhu/delivery-geo-intelligence/actions/runs/46835425459)
+
+The DGI manifests record the actual test exit. Integration includes the API and database cases. Node JUnit represents executed parent tests as suites. QEP reconciles their names and the leaf testcase inventory with audited native identities. E2E requires agreement across Chromium JUnit, Playwright JSON and the audited Allure batch. Its reviewed PASS profile admits a single passed attempt per logical case. Counts come from verified case records.
 
 CLU at `8bda12f627e6234ed122fef29b48bd5ee2e2706d` runs `node scripts/browser-container.mjs stories` or `visual` through `pipefail`. The reviewed workflow's blocking test step has no failure masking. The wrapper propagates Docker and inner script failures, including export failure after a successful test. The verified step conclusion establishes wrapper success. Storybook contributes one case per reported story testcase. The visual key includes the validated desktop or mobile project. Accessibility assertions, diagnostics, screenshots and retries add no extra cases.
 
@@ -177,7 +179,7 @@ The owner's retained API metadata is the trust anchor. QEP checks its consistenc
 
 ### Owner commands
 
-Run this Bash block from the QEP root after setting `DGI_CI_BUNDLE` to the private capture directory and `DGI_BACKEND_RUN_ID` and `DGI_FRONTEND_RUN_ID` to the newly collected DGI unit UUIDs. The selection reuses the three retained CLU runs after verification. The plan compares actual normalized counts with the expected 774 passes before the build adds a local report history entry. Verification checks the same report ID.
+Run this Bash block from the QEP root after setting `DGI_CI_BUNDLE` to the private capture directory and `DGI_BACKEND_RUN_ID` and `DGI_FRONTEND_RUN_ID` to the newly collected DGI unit UUIDs. The selection reuses the three retained CLU runs after verification. The plan compares actual normalized counts with the expected 781 passes before the build adds a local report history entry. Verification and repeat build use the same seven UUIDs. Keep the resulting candidate in private report storage through owner review.
 
 ```bash
 set -euo pipefail
@@ -204,18 +206,28 @@ selectors=()
 for id in "${ids[@]}"; do selectors+=(--run-id "$id"); done
 plan=$("${qe[@]}" report plan "${selectors[@]}")
 jq -e '
-  .counts == {total:774,passed:774,failed:0,broken:0,skipped:0,unknown:0}
+  .counts == {total:781,passed:781,failed:0,broken:0,skipped:0,unknown:0}
   and (.runs | length == 7)
   and ([.runs[] | {key:.suiteId,value:.counts.passed}] | from_entries) ==
-    {"dgi-backend-unit":167,"dgi-frontend-unit":263,"clu-unit":83,
+    {"dgi-backend-unit":169,"dgi-frontend-unit":268,"clu-unit":83,
      "dgi-integration":60,"dgi-e2e":29,"clu-stories":166,"clu-visual":6}
 ' <<<"$plan" >/dev/null
 "${qe[@]}" report build "${selectors[@]}"
 verified=$("${qe[@]}" report verify "${selectors[@]}")
-jq -e --arg id "$(jq -r .reportId <<<"$plan")" \
-  '.status == "verified" and .reportId == $id and .counts.passed == 774' <<<"$verified"
+report_id=$(jq -er .reportId <<<"$plan")
+jq -e --arg id "$report_id" \
+  '.status == "verified" and .reportId == $id and .counts.passed == 781' <<<"$verified"
+"${qe[@]}" report build "${selectors[@]}" |
+  jq -e --arg id "$report_id" '.status == "reused" and .reportId == $id'
 ```
 
-Retain the issuance digests and report ID with the owner's acceptance record. QEP keeps private copies of the ZIPs, metadata, normalized bytes, manifest and receipt under `.local/ci-imports/<suite>-<github-run-id>/<qep-uuid>/` for the current DGI run and under `.local/ci-imports/<suite>/<qep-uuid>/` for CLU and previously retained DGI imports. The earlier DGI capture `46585637594` remains available for verification by its issued UUIDs. [Historical acceptance record](acceptance-extended-ci.md)
+Retain the issuance digests and report ID with the owner's acceptance record. The earlier DGI captures `46585637594` and `46823313592` remain eligible only for verification by their issued UUIDs. Keep the original private ZIPs, metadata, normalized results, manifests and receipts at their issued paths. [763-case acceptance record](acceptance-extended-ci.md)
+
+| Retained or active capture | Import directory |
+| --- | --- |
+| DGI `46585637594` and CLU `45527591508` | `.local/ci-imports/<suite>/<qep-uuid>/` |
+| DGI `46823313592` and `46835425459` | `.local/ci-imports/<suite>-<github-run-id>/<qep-uuid>/` |
+
+Verify the 763-case report `a8946c9f1d1252c5f6b9eb37357916a7c99731f24298e392bfbd8f62ae2ce398` and the 774-case report `ebe05259fa95dd9848fafb8e3bac5121907886866dc14a467db233b13f866b1c` with the seven UUIDs from each retained manifest. Record those manifests and the import receipt digests before and after the refresh.
 
 Reimporting the same active capture reuses the UUID. Conflicting bytes for the same execution fail. Report verification reconstructs the evidence from this storage after the input bundle or GitHub artifacts expire. Back up the full import directory with its permissions and UUID to recover existing reports. Reimporting an active capture into empty storage issues a new UUID. If both the retained originals and backups are lost after expiry, the old launch lacks verifiable evidence. A new workflow run requires separate review.

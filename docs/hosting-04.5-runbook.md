@@ -8,6 +8,12 @@ Run IDs and report ID from the reviewed Allure launch for acceptance.
 [Promotion workflow](allure3-runbook.md#0451-static-site-promotion) ·
 [Nginx deployment and owner preflight](infra-04.5.2-report-hosting.md)
 
+During a private candidate refresh, record the live `current` target and
+its HTML SHA-256 before building the candidate. Use `qe site verify` with
+the active release's original Run IDs and compare its target and HTML digest
+after the build. Keep the candidate in private report storage until the
+owner authorizes promotion. [Candidate verification](allure3-runbook.md#extended-ci-evidence-and-ext2-acceptance)
+
 ## Ubuntu host acceptance
 
 Run these commands as the authorized QEP owner from the repository root in

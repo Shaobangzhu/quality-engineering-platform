@@ -15,7 +15,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { exportAllureResults } from '../dist/allure-export.js';
 import { allureReportFiles, generateAllureInStage, localizeAllureHtml } from '../dist/allure-generator.js';
-import { sha256 } from '../dist/result-contract-v1.js';
+import { historicalDgiProfiles } from '../dist/ci-provenance.js';
+import { normalize } from '../dist/ci-results.js';
+import { createManifestV1, sha256 } from '../dist/result-contract-v1.js';
 import { auditedCluSha, historicalStandardDgiSha } from '../dist/suite-catalog.js';
 import { hostingSmoke } from '../scripts/hosting-smoke.js';
 import { syntheticBundle, writeBundle } from './fixtures/ci-import.js';
@@ -84,7 +86,7 @@ async function installation(t, realGenerator = false) {
         labels: [{ name: 'suite', value: privateMarker }, { name: 'execution', value: 'unit' }, { name: 'layer', value: layer }],
       });
       writeJson(join(folder, 'dgi-manifest.json'), {
-        schemaVersion: 1, layer, execution: 'unit', dataset: 'synthetic-only-v1', commit: historicalStandardDgiSha,
+        schemaVersion: 1, layer, execution: 'unit', dataset: 'synthetic-only-v1', commit: summary.commitSha,
         branch: 'unknown', ciRun: 'local', runtime: summary.runtimeVersion, environment: 'local', testExitCode: summary.exitCode,
         counts: { passed: 1 }, auditedAttachments: 0, omittedAttachments: 0, files: { [name]: sha256(readFileSync(evidence)) },
       });
@@ -912,4 +914,85 @@ test('seven-suite report reconstructs private imports, binds their receipts and 
     rejected(runCli(['results', 'verify', '--run-id', runId]), /Invalid/);
     writeFileSync(path, bytes);
   }
+});
+
+function retainedDgiImport(root, key, suite, profile, inputs) {
+  const runId = randomUUID();
+  const dir = join(root, '.local/ci-imports', key, runId);
+  const { ci, result } = normalize(suite, runId, inputs, profile);
+  const encode = value => Buffer.from(JSON.stringify(value) + '\n');
+  const resultBytes = encode(result);
+  const manifestBytes = encode(createManifestV1(resultBytes));
+  // Match the metadata order used when the retained receipt was issued.
+  const metadataNames = ['run.json', 'jobs.json', 'artifacts.json', ...profile.artifacts.map(([id]) => id + '.json')];
+  const metadata = Object.fromEntries(metadataNames.map(name => [name, sha256(inputs.get(name))]));
+  const receipt = { schemaVersion: 1, runId, suiteId: suite, sourceCommit: profile.sha, ...ci, metadata,
+    exitEvidence: { kind: 'audited-manifest-exit', testExitCode: 0 },
+    manifestSha256: sha256(manifestBytes), resultSha256: sha256(resultBytes) };
+  const retained = new Map([...inputs, ['result-v1.json', resultBytes], ['manifest-v1.json', manifestBytes],
+    ['ci-receipt-v1.json', encode(receipt)]]);
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const files = [...retained].map(([name, bytes]) => {
+    const path = join(dir, name);
+    writeFileSync(path, bytes, { mode: 0o600 });
+    return path;
+  });
+  return { runId, files };
+}
+
+test('both superseded DGI captures verify in their issued storage and coexist with new imports and reports', async t => {
+  const { root, run, report, runCli, reports } = await installation(t, true);
+  const imports = join(root, '.local/ci-imports');
+  const importBundle = (suite, bundle) => runCli(['results', 'import-ci', '--suite', suite, '--bundle', bundle]);
+  const verify = runId => runCli(['results', 'verify', '--run-id', runId]);
+  const clu = [run('clu-unit', pass, {}, true, true).id];
+  for (const suite of ['clu-stories', 'clu-visual']) {
+    clu.push(success(importBundle(suite, writeBundle(root, suite, syntheticBundle(suite)))).runId);
+  }
+  const historical = [];
+  const protectedFiles = [];
+  for (const githubRunId of [46585637594, 46823313592]) {
+    const group = historicalDgiProfiles[githubRunId];
+    const unit = ['dgi-backend-unit', 'dgi-frontend-unit'].map(suite =>
+      run(suite, pass, { commitSha: group['dgi-integration'].sha }).id);
+    const ids = [...clu, ...unit];
+    for (const suite of ['dgi-integration', 'dgi-e2e']) {
+      const key = githubRunId === 46585637594 ? suite : suite + '-46823313592';
+      const profile = group[suite];
+      const inputs = syntheticBundle(suite, undefined, profile);
+      const bundle = writeBundle(root, suite, inputs);
+      rejected(importBundle(suite, bundle), /Invalid or conflicting CI import evidence/);
+      assert.equal(existsSync(join(imports, suite + '-46835425459')), false);
+      rmSync(bundle, { recursive: true });
+      const retained = retainedDgiImport(root, key, suite, profile, inputs);
+      ids.push(retained.runId);
+      protectedFiles.push(...retained.files);
+      assert.equal(success(verify(retained.runId)).githubRunId, githubRunId);
+    }
+    const launch = success(report('build', ...ids));
+    assert.equal(launch.runs.length, 7);
+    historical.push({ ids, launch });
+    protectedFiles.push(...readdirSync(join(reports, launch.reportId)).map(name => join(reports, launch.reportId, name)));
+  }
+  const before = snapshot(protectedFiles);
+  for (const suite of ['dgi-integration', 'dgi-e2e']) {
+    const active = writeBundle(root, suite, syntheticBundle(suite));
+    const current = success(importBundle(suite, active));
+    assert.equal(current.githubRunId, 46835425459);
+    assert.deepEqual(success(verify(current.runId)), current);
+    const dir = join(imports, suite + '-46835425459', current.runId);
+    const activeFiles = readdirSync(dir).map(name => join(dir, name));
+    const activeBefore = snapshot(activeFiles);
+    rmSync(active, { recursive: true });
+    for (const group of Object.values(historicalDgiProfiles)) {
+      const bundle = writeBundle(root, suite, syntheticBundle(suite, undefined, group[suite]));
+      rejected(importBundle(suite, bundle), /Invalid or conflicting CI import evidence/);
+      rmSync(bundle, { recursive: true });
+    }
+    assert.deepEqual(snapshot(activeFiles), activeBefore);
+  }
+  for (const { ids, launch } of historical) {
+    assert.equal(success(report('verify', ...ids)).reportId, launch.reportId);
+  }
+  assert.deepEqual(snapshot(protectedFiles), before);
 });
