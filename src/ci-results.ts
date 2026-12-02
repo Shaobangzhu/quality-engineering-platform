@@ -1,5 +1,5 @@
 import { archive } from './ci-archive.js';
-import { array, member, object, profiles, provenance, requireCI, type InputFiles } from './ci-provenance.js';
+import { array, member, object, profiles, provenance, requireCI, type CiProfile, type InputFiles } from './ci-provenance.js';
 import { readCase, readManifest } from './dgi-allure.js';
 import { parseJUnit } from './junit.js';
 import { createCaseId, createExecutionId, deriveCounts, parseResultV1, parseWrapperResult, sha256,
@@ -80,7 +80,8 @@ const e2eFiles = ['reports/e2e/junit.xml', 'reports/e2e/results.json', 'reports/
   ...['076438b50be89f5aae9cdaa502acc011d90e7428', '554fa37ffdc4985788c8f769c597f0d4584d675d',
     '49e5df22df9e79ee6ce96a7b45fa338e73fbe66c'].map(hash => 'reports/e2e/html/data/' + hash + '.png')];
 
-function dgiResult(suiteId: ImportSuite, runId: string, files: InputFiles, diag: InputFiles, ci: ReturnType<typeof provenance>) {
+function dgiResult(suiteId: ImportSuite, runId: string, commitSha: string, files: InputFiles, diag: InputFiles,
+  ci: ReturnType<typeof provenance>) {
   const integration = suiteId === 'dgi-integration';
   const layer = integration ? 'backend' : 'e2e';
   const execution = integration ? 'integration' : 'chromium';
@@ -92,7 +93,7 @@ function dgiResult(suiteId: ImportSuite, runId: string, files: InputFiles, diag:
     return path.slice(base.length);
   }));
   requireCI(names.delete('dgi-manifest.json'), 'manifest');
-  const run = { suiteId, runId, layer, execution, commitSha: profiles[suiteId].sha, exitCode: 0,
+  const run = { suiteId, runId, layer, execution, commitSha, exitCode: 0,
     start: ci.start, stop: ci.stop, runtimeVersion: 'v22.23.4', ci: { run: String(ci.githubRunId), branch: ci.branch } };
   const manifest = readManifest(member(files, base + 'dgi-manifest.json'), run, names);
   const cases: CaseRecordV1[] = [];
@@ -123,11 +124,11 @@ function dgiResult(suiteId: ImportSuite, runId: string, files: InputFiles, diag:
     executionStatus: 'PASS', collectionState: 'COMPLETE', childExitCode: manifest.exitCode, cases, counts }));
 }
 
-export function normalize(suiteId: ImportSuite, runId: string, inputs: InputFiles) {
-  const ci = provenance(suiteId, inputs);
+export function normalize(suiteId: ImportSuite, runId: string, inputs: InputFiles, profile: CiProfile = profiles[suiteId]) {
+  const ci = provenance(profile, inputs);
   const archives = ci.archives.map(a => archive(member(inputs, a.id + '.zip')));
-  const sourceCommit = profiles[suiteId].sha;
-  if (profiles[suiteId].folder === 'dgi') return { ci, result: dgiResult(suiteId, runId, archives[0], archives[1], ci) };
+  const sourceCommit = profile.sha;
+  if (profile.folder === 'dgi') return { ci, result: dgiResult(suiteId, runId, sourceCommit, archives[0], archives[1], ci) };
   const cases = cluCases(suiteId, runId, archives[0]).sort((a, b) => a.caseId.localeCompare(b.caseId));
   return { ci, result: parseWrapperResult(encode({ schemaVersion: 1, runId, suiteId, sourceCommit,
     executionStatus: 'PASS', collectionState: 'COMPLETE', exitEvidence: { kind: 'verified-ci-wrapper-step' },

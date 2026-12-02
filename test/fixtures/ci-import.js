@@ -21,7 +21,7 @@ function xml(format, groups) {
     '</testsuite>').join('') + '</testsuites>';
 }
 
-function archiveMembers(suite) {
+function archiveMembers(suite, p) {
   if (suite === 'clu-stories') return [{ 'browser/stories/storybook/results.xml':
     xml('stories', [['src/ui/Example.stories.tsx', 'transient-host', ['Example']]]), 'check/components.log': 'private' }];
   if (suite === 'clu-visual') return [{ 'browser/visual/playwright/results.xml':
@@ -42,7 +42,6 @@ function archiveMembers(suite) {
     all[base + filename] = encode(record);
     files[filename] = sha256(all[base + filename]);
   }
-  const p = profiles[suite];
   all[base + 'dgi-manifest.json'] = encode({ schemaVersion: 1, commit: p.sha, branch: p.branch, ciRun: String(p.runId),
     runtime: 'v22.23.4', environment: 'github-actions', layer, execution, dataset: 'synthetic-only-v1',
     testExitCode: 0, counts: { passed: titles.length }, auditedAttachments: 0, omittedAttachments: 0, files });
@@ -64,8 +63,7 @@ function archiveMembers(suite) {
   return [all, diag];
 }
 
-export function syntheticBundle(suite, mutateMembers = () => {}) {
-  const p = profiles[suite];
+export function syntheticBundle(suite, mutateMembers = () => {}, p = profiles[suite]) {
   const repo = { full_name: p.repository, id: p.repositoryId };
   const success = { status: 'completed', conclusion: 'success' };
   const run = { ...success, id: p.runId, run_attempt: 1, repository: repo, head_repository: repo, head_commit: { id: p.sha },
@@ -77,7 +75,7 @@ export function syntheticBundle(suite, mutateMembers = () => {}) {
   const jobs = [{ ...job, id: p.jobId, name: p.job, steps: p.steps.map((name, i) => step(name, p.step + i)) },
     { ...job, id: p.gateId, name: 'Quality gate', steps: [step(p.gateStep[1], p.gateStep[0])] }];
   const inputs = new Map([['run.json', encode(run)], ['jobs.json', encode({ total_count: jobs.length, jobs })]]);
-  const archives = archiveMembers(suite);
+  const archives = archiveMembers(suite, p);
   mutateMembers(archives);
   const artifacts = p.artifacts.map(([id, name], i) => {
     const zip = new AdmZip();

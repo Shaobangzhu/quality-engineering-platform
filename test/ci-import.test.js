@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import test from 'node:test';
 import AdmZip from 'adm-zip';
 import { archive } from '../dist/ci-archive.js';
+import { historicalDgiProfiles, profiles, provenance } from '../dist/ci-provenance.js';
 import { normalize } from '../dist/ci-results.js';
 import { parseResultV1, parseWrapperResult, sha256 } from '../dist/result-contract-v1.js';
 import { runCli } from '../dist/run-cli.js';
@@ -12,6 +13,23 @@ import { syntheticBundle } from './fixtures/ci-import.js';
 
 const suite = 'clu-visual';
 const id = randomUUID();
+
+test('DGI verifies each CI capture only against its own exact registration', () => {
+  for (const suite of ['dgi-integration', 'dgi-e2e']) {
+    const active = profiles[suite];
+    const historical = historicalDgiProfiles[suite];
+    const fresh = syntheticBundle(suite);
+    const retained = syntheticBundle(suite, undefined, historical);
+    const current = normalize(suite, id, fresh);
+    const previous = normalize(suite, id, retained, historical);
+    assert.equal(current.ci.githubRunId, 46823313592);
+    assert.equal(current.result.sourceCommit, '797f9f00fd31b88aba5415728123791045d528ec');
+    assert.equal(previous.ci.githubRunId, 46585637594);
+    assert.equal(previous.result.sourceCommit, '6abac9135a7a164039b42bab501a048b10ec0a82');
+    assert.throws(() => provenance(active, retained), /workflow/);
+    assert.throws(() => provenance(historical, fresh), /workflow/);
+  }
+});
 
 test('source, job, gate, step, attempt and artifact provenance fail closed', () => {
   for (const [file, change] of [

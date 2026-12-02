@@ -13,15 +13,16 @@ export type SuiteDefinition = Readonly<{
 }>;
 
 export const auditedCluSha = '8bda12f627e6234ed122fef29b48bd5ee2e2706d';
-export const reviewedStandardDgiSha = '6abac9135a7a164039b42bab501a048b10ec0a82';
+export const reviewedStandardDgiSha = '797f9f00fd31b88aba5415728123791045d528ec';
 export const reviewedConsumerDgiSha = '6abac9135a7a164039b42bab501a048b10ec0a82';
 
 export const historicalStandardDgiSha = '2ef00a81e55e7d150770bfc81abffd96dffdc0b3';
 export const historicalInfra046DgiSha = '29deef59cd840e9bfc0fe98cf51dc72a5aa0b337';
 export const historicalInfra047DgiSha = 'be48b7f51898f9108b608d03f13077d73a5ea0eb';
+export const historicalInfra048DgiSha = '6abac9135a7a164039b42bab501a048b10ec0a82';
 // Evidence only. Retain superseded revisions in the appropriate verifier's list.
 export const reviewedStandardDgiShas: readonly string[] = Object.freeze([
-  historicalStandardDgiSha, historicalInfra047DgiSha, reviewedStandardDgiSha,
+  historicalStandardDgiSha, historicalInfra047DgiSha, historicalInfra048DgiSha, reviewedStandardDgiSha,
 ]);
 export const reviewedConsumerDgiShas: readonly string[] = Object.freeze([
   historicalStandardDgiSha, historicalInfra046DgiSha, historicalInfra047DgiSha, reviewedConsumerDgiSha,
